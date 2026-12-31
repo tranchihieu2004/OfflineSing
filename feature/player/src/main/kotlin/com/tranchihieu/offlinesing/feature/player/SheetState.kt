@@ -12,6 +12,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.geometry.Rect
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -24,6 +25,9 @@ private const val FLING = 0.5f
 private const val DRAG_SHARE = 0.2f
 
 private const val OVERSHOOT = 0.03f
+
+/** Just off closed: the player is composed, but cannot be seen yet. */
+private const val SLIVER = 0.001f
 
 /**
  * Whether the player ends up open after a drag.
@@ -89,7 +93,11 @@ internal class SheetState(initiallyOpen: Boolean, private val scope: CoroutineSc
     private fun settle(open: Boolean, velocity: Float = 0f) {
         isOpen = open
         animation?.cancel()
+        val compose = open && hidden >= 1f
+        if (compose) hidden = 1f - SLIVER
         animation = scope.launch {
+            // Composing the player takes a while, which the animation must not count as time on its way.
+            if (compose) repeat(2) { withFrameNanos {} }
             // Slow enough to see where the player goes, and soft, so that a flick carries through.
             val glide = spring<Float>(dampingRatio = 0.82f, stiffness = Spring.StiffnessLow)
             animate(hidden, if (open) 0f else 1f, initialVelocity = velocity, animationSpec = glide) { value, _ ->
