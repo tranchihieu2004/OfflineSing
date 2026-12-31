@@ -16,7 +16,7 @@ class MorphTest {
     fun anOpenCardFillsTheScreen() {
         val frame = morphFrame(bar, screen, progress = 1f, corner = 50f)
 
-        assertEquals(MorphFrame(left = 0f, top = 0f, scale = 1f, height = 2000f, corner = 0f, alpha = 1f), frame)
+        assertEquals(MorphFrame(left = 0f, top = 0f, width = 1000f, height = 2000f, scale = 1f, corner = 0f, alpha = 1f), frame)
     }
 
     @Test
@@ -25,7 +25,7 @@ class MorphTest {
 
         assertEquals(bar.left, frame.left, 0.01f)
         assertEquals(bar.top, frame.top, 0.01f)
-        assertEquals(bar.width, frame.scale * screen.width, 0.01f)
+        assertEquals(bar.width, frame.width, 0.01f)
         assertEquals(bar.height, frame.height, 0.01f)
         assertEquals(0f, frame.alpha, 0f)
     }
@@ -42,8 +42,19 @@ class MorphTest {
     fun aCardOnItsWayIsDrawnInAndRounded() {
         val frame = morphFrame(row, screen, progress = 0.5f, corner = 50f)
 
-        assertTrue(frame.scale < 1f)
+        assertTrue(frame.width < screen.width)
         assertEquals(50f, frame.corner, 0f)
         assertEquals(1f, frame.alpha, 0f)
+    }
+
+    @Test
+    fun theContentShrinksWithTheCardInsteadOfBeingCutOff() {
+        for (anchor in listOf(row, bar)) {
+            for (step in 1..9) {
+                val frame = morphFrame(anchor, screen, progress = step / 10f, corner = 50f)
+
+                assertTrue(screen.height * frame.scale <= frame.height + 0.5f)
+            }
+        }
     }
 }

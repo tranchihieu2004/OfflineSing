@@ -26,13 +26,14 @@ private val CORNER = 32.dp
 
 /**
  * Where the player is drawn on its way between a small place on the screen and the whole of it.
- * The content keeps its full size and is scaled to the width of the card, then cut off at [height].
+ * The card takes the shape of that place, and the content shrinks as a whole to stay inside it.
  */
 internal data class MorphFrame(
     val left: Float,
     val top: Float,
-    val scale: Float,
+    val width: Float,
     val height: Float,
+    val scale: Float,
     val corner: Float,
     val alpha: Float,
 )
@@ -56,31 +57,43 @@ internal fun morphFrame(anchor: Rect, screen: Size, progress: Float, corner: Flo
     return MorphFrame(
         left = centerX - width / 2,
         top = centerY - height / 2,
-        scale = width / screen.width,
+        width = width,
         height = height,
+        scale = minOf(width / screen.width, height / screen.height),
         corner = if (progress >= 0.999f) 0f else corner,
         alpha = fadeAt(progress),
     )
 }
 
-/** A rounded card as wide as the content and [height] tall, counted from its top. */
-private class TopCard(private val height: Float, private val corner: Float) : Shape {
+/** A rounded card in the top left corner of the layer. */
+private class Card(private val width: Float, private val height: Float, private val corner: Float) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =
-        Outline.Rounded(RoundRect(0f, 0f, size.width, height, CornerRadius(corner)))
+        Outline.Rounded(RoundRect(0f, 0f, width, height, CornerRadius(corner)))
 }
 
-/** Draws a full screen element on its way out of, or back into, the sheet's anchor. */
-internal fun Modifier.morph(sheet: SheetState): Modifier = graphicsLayer {
+private fun Density.frameOn(sheet: SheetState, screen: Size): MorphFrame {
     // Before the bar has been measured, the card comes from a strip along the bottom.
     val anchor = sheet.anchor.takeUnless { it.isEmpty }
-        ?: Rect(0f, size.height - 80.dp.toPx(), size.width, size.height)
-    val frame = morphFrame(anchor, size, 1f - sheet.hidden, CORNER.toPx())
-    transformOrigin = TransformOrigin(0f, 0f)
+        ?: Rect(0f, screen.height - 80.dp.toPx(), screen.width, screen.height)
+    return morphFrame(anchor, screen, 1f - sheet.hidden, CORNER.toPx())
+}
+
+/** Draws a full screen surface as the card on its way out of, or back into, the sheet's anchor. */
+internal fun Modifier.morphCard(sheet: SheetState): Modifier = graphicsLayer {
+    val frame = frameOn(sheet, size)
     translationX = frame.left
     translationY = frame.top
-    scaleX = frame.scale
-    scaleY = frame.scale
     alpha = frame.alpha
     clip = true
-    shape = TopCard(frame.height / frame.scale, frame.corner / frame.scale)
+    shape = Card(frame.width, frame.height, frame.corner)
+}
+
+/** Shrinks what a [morphCard] holds, centred in the card. */
+internal fun Modifier.morphContent(sheet: SheetState): Modifier = graphicsLayer {
+    val frame = frameOn(sheet, size)
+    transformOrigin = TransformOrigin(0f, 0f)
+    scaleX = frame.scale
+    scaleY = frame.scale
+    translationX = (frame.width - size.width * frame.scale) / 2
+    translationY = (frame.height - size.height * frame.scale) / 2
 }

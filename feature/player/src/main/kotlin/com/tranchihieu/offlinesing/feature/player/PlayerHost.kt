@@ -116,9 +116,10 @@ fun PlayerHost(player: PlayerConnection, content: @Composable (Modifier, openPla
             }
             // The gesture is read by a box that stays put, while the surface inside it moves.
             Box(Modifier.fillMaxSize().then(swipe)) {
-                Surface(Modifier.fillMaxSize().morph(sheet)) {
+                Surface(Modifier.fillMaxSize().morphCard(sheet)) {
                     val sheetHaze = rememberHazeState()
                     Box {
+                        // The backdrop fills the card, whatever its shape; only what lies on it shrinks.
                         GlassBackdrop(
                             art = state.current?.artwork,
                             seed = seed,
@@ -126,15 +127,17 @@ fun PlayerHost(player: PlayerConnection, content: @Composable (Modifier, openPla
                             modifier = Modifier.hazeSource(sheetHaze),
                         )
                         CompositionLocalProvider(LocalHazeState provides sheetHaze.takeIf { glass }) {
-                            if (showQueue) {
-                                QueueScreen(state, player, onBack = { showQueue = false })
-                            } else {
-                                NowPlayingScreen(
-                                    state = state,
-                                    player = player,
-                                    onBack = sheet::close,
-                                    onOpenQueue = { showQueue = true },
-                                )
+                            Box(Modifier.fillMaxSize().morphContent(sheet)) {
+                                if (showQueue) {
+                                    QueueScreen(state, player, onBack = { showQueue = false })
+                                } else {
+                                    NowPlayingScreen(
+                                        state = state,
+                                        player = player,
+                                        onBack = sheet::close,
+                                        onOpenQueue = { showQueue = true },
+                                    )
+                                }
                             }
                         }
                     }

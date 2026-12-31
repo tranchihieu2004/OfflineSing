@@ -90,8 +90,8 @@ internal class SheetState(initiallyOpen: Boolean, private val scope: CoroutineSc
         isOpen = open
         animation?.cancel()
         animation = scope.launch {
-            // Softer than the default, so that a flick carries through like something with weight.
-            val glide = spring<Float>(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow)
+            // Slow enough to see where the player goes, and soft, so that a flick carries through.
+            val glide = spring<Float>(dampingRatio = 0.82f, stiffness = Spring.StiffnessLow)
             animate(hidden, if (open) 0f else 1f, initialVelocity = velocity, animationSpec = glide) { value, _ ->
                 // Opening may run a little past the screen and settle back.
                 hidden = value.coerceIn(-OVERSHOOT, 1f)
