@@ -9,7 +9,15 @@ import kotlin.math.sqrt
  * The colour work behind the glass backdrop, on plain ARGB pixels of a small square picture.
  */
 
-private const val SATURATION = 2.2f
+/** Cover art is often dull once blurred, so its colours are strengthened. */
+internal const val COVER_SATURATION = 2.2f
+
+/** The colours used for music without cover art: soft blues leaning towards teal. */
+internal val SOFT_PALETTES = listOf(
+    intArrayOf(0xFF7FB2E5.toInt(), 0xFF8FD3D8.toInt(), 0xFF9AAEE8.toInt()),
+    intArrayOf(0xFF6FA8DC.toInt(), 0xFFA7B8EE.toInt(), 0xFF8EC9E8.toInt()),
+    intArrayOf(0xFF76C3CF.toInt(), 0xFF86AEEA.toInt(), 0xFFB3C7F2.toInt()),
+)
 
 // Relative luminance that keeps the secondary text of a theme at a contrast of 4.5 or better.
 internal const val DARK_FLOOR = 0.006f
@@ -36,17 +44,17 @@ private fun argb(alpha: Int, red: Int, green: Int, blue: Int) =
     (alpha shl 24) or (red shl 16) or (green shl 8) or blue
 
 /**
- * [color] made more vivid and then brought into the brightness that text can be read on: deep shades
+ * [color] with its saturation multiplied by [saturation] and then brought into the brightness that text can be read on: deep shades
  * for a dark theme, pale ones for a light theme.
  */
-internal fun toned(color: Int, dark: Boolean): Int {
+internal fun toned(color: Int, dark: Boolean, saturation: Float = COVER_SATURATION): Int {
     var red = linear(color shr 16 and 0xFF)
     var green = linear(color shr 8 and 0xFF)
     var blue = linear(color and 0xFF)
     val original = luminance(red, green, blue)
-    red = (original + (red - original) * SATURATION).coerceIn(0f, 1f)
-    green = (original + (green - original) * SATURATION).coerceIn(0f, 1f)
-    blue = (original + (blue - original) * SATURATION).coerceIn(0f, 1f)
+    red = (original + (red - original) * saturation).coerceIn(0f, 1f)
+    green = (original + (green - original) * saturation).coerceIn(0f, 1f)
+    blue = (original + (blue - original) * saturation).coerceIn(0f, 1f)
 
     val current = luminance(red, green, blue)
     val target = if (dark) {

@@ -48,6 +48,15 @@ class BackdropPixelsTest {
     }
 
     @Test
+    fun musicWithoutCoverArtGetsABluishBackdropInBothThemes() {
+        for (palette in SOFT_PALETTES) for (dark in listOf(true, false)) {
+            val shown = colorField(palette, size = 16).map { toned(it, dark, saturation = 1f) }
+
+            assertTrue(shown.sumOf { it and 0xFF } > shown.sumOf { it shr 16 and 0xFF })
+        }
+    }
+
+    @Test
     fun blurringOneColourChangesNothing() {
         val flat = IntArray(64) { 0xFF336699.toInt() }
 

@@ -8,7 +8,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.FloatState
 import androidx.compose.runtime.LaunchedEffect
@@ -26,7 +25,6 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -49,14 +47,6 @@ private const val BLUR_RADIUS = 5
 
 // The colours drift slowly, so half the usual frame rate is smooth enough.
 private const val FRAME_NANOS = 33_000_000L
-
-private val PALETTES = listOf(
-    intArrayOf(0xFFFF5E7E.toInt(), 0xFF7B5CFF.toInt(), 0xFF2EC5FF.toInt()),
-    intArrayOf(0xFFFF8A3D.toInt(), 0xFFFF3D71.toInt(), 0xFFFFC93D.toInt()),
-    intArrayOf(0xFF00C2A8.toInt(), 0xFF3D8BFF.toInt(), 0xFF7CE35B.toInt()),
-    intArrayOf(0xFF6A5BFF.toInt(), 0xFFE04FD8.toInt(), 0xFF22D3EE.toInt()),
-    intArrayOf(0xFFE8456B.toInt(), 0xFFFFA24C.toInt(), 0xFF8E4DFF.toInt()),
-)
 
 private class BackdropImages(val solid: ImageBitmap, val soft: ImageBitmap)
 
@@ -88,18 +78,17 @@ fun GlassBackdrop(art: AudioArt?, seed: String?, moving: Boolean, modifier: Modi
     val base = LocalGlassBase.current ?: return
     val context = LocalContext.current
     val dark = base.luminance() < 0.5f
-    val scheme = MaterialTheme.colorScheme
-    val idle = intArrayOf(
-        scheme.primaryContainer.toArgb(),
-        scheme.tertiaryContainer.toArgb(),
-        scheme.secondaryContainer.toArgb(),
-    )
     // The previous pictures stay up while the next song's are being made.
     val images by produceState<BackdropImages?>(null, art, seed, dark) {
         val pixels = art?.let { coverPixels(context, it) }
         value = withContext(Dispatchers.Default) {
-            val colors = seed?.let { PALETTES[Random(it.hashCode()).nextInt(PALETTES.size)] } ?: idle
-            imagesOf(pixels ?: colorField(colors, SIDE), dark)
+            if (pixels != null) {
+                imagesOf(pixels, dark, COVER_SATURATION)
+            } else {
+                val palette = seed?.let { Random(it.hashCode()).nextInt(SOFT_PALETTES.size) } ?: 0
+                // Kept as gentle as they were picked.
+                imagesOf(colorField(SOFT_PALETTES[palette], SIDE), dark, saturation = 1f)
+            }
         }
     }
     val seconds = driftingSeconds(moving)
@@ -173,8 +162,8 @@ private suspend fun coverPixels(context: Context, art: AudioArt): IntArray? {
     }
 }
 
-private fun imagesOf(pixels: IntArray, dark: Boolean): BackdropImages {
-    val smooth = blurred(IntArray(pixels.size) { toned(pixels[it], dark) }, SIDE, BLUR_RADIUS)
+private fun imagesOf(pixels: IntArray, dark: Boolean, saturation: Float): BackdropImages {
+    val smooth = blurred(IntArray(pixels.size) { toned(pixels[it], dark, saturation) }, SIDE, BLUR_RADIUS)
     fun image(of: IntArray) = Bitmap.createBitmap(of, SIDE, SIDE, Bitmap.Config.ARGB_8888).asImageBitmap()
     return BackdropImages(solid = image(smooth), soft = image(softened(smooth, SIDE)))
 }
