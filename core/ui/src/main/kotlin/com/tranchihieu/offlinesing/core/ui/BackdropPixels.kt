@@ -12,11 +12,14 @@ import kotlin.math.sqrt
 /** Cover art is often dull once blurred, so its colours are strengthened. */
 internal const val COVER_SATURATION = 2.2f
 
-/** The colours used for music without cover art: soft blues leaning towards teal. */
+/**
+ * The colours used for music without cover art. Each set is gentle and mixed, with blue leading: its
+ * first and third colour are blues, the second leans towards pink or violet, the fourth towards mint.
+ */
 internal val SOFT_PALETTES = listOf(
-    intArrayOf(0xFF7FB2E5.toInt(), 0xFF8FD3D8.toInt(), 0xFF9AAEE8.toInt()),
-    intArrayOf(0xFF6FA8DC.toInt(), 0xFFA7B8EE.toInt(), 0xFF8EC9E8.toInt()),
-    intArrayOf(0xFF76C3CF.toInt(), 0xFF86AEEA.toInt(), 0xFFB3C7F2.toInt()),
+    intArrayOf(0xFF6FA8DC.toInt(), 0xFFE8A6C8.toInt(), 0xFF86AEEA.toInt(), 0xFF8FD8B8.toInt()),
+    intArrayOf(0xFF76B4E4.toInt(), 0xFFCCA0E4.toInt(), 0xFF8EC9E8.toInt(), 0xFF9FDDA8.toInt()),
+    intArrayOf(0xFF86AEEA.toInt(), 0xFFDBA4DC.toInt(), 0xFF7FC0E4.toInt(), 0xFF88DCC0.toInt()),
 )
 
 // Relative luminance that keeps the secondary text of a theme at a contrast of 4.5 or better.
@@ -120,8 +123,9 @@ internal fun softened(pixels: IntArray, size: Int): IntArray = IntArray(pixels.s
     (alpha shl 24) or (pixels[index] and 0xFFFFFF)
 }
 
-// Where each colour of a generated picture is strongest, as shares of its side.
-private val ANCHORS = listOf(0.2f to 0.2f, 0.85f to 0.35f, 0.35f to 0.85f)
+// Where each colour of a generated picture is strongest, as shares of its side. They stay near the
+// middle, which is the part a tall screen shows.
+private val ANCHORS = listOf(0.3f to 0.25f, 0.75f to 0.3f, 0.7f to 0.75f, 0.25f to 0.7f)
 
 /** A picture of patches of [colors] running into each other, for music without cover art. */
 internal fun colorField(colors: IntArray, size: Int): IntArray = IntArray(size * size) { index ->

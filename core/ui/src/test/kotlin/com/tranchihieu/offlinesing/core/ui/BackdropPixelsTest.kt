@@ -56,6 +56,40 @@ class BackdropPixelsTest {
         }
     }
 
+    /** Hue in degrees, as on the colour wheel. */
+    private fun hueOf(argb: Int): Float {
+        val red = argb shr 16 and 0xFF
+        val green = argb shr 8 and 0xFF
+        val blue = argb and 0xFF
+        val most = maxOf(red, green, blue)
+        val spread = (most - minOf(red, green, blue)).toFloat()
+        if (spread == 0f) return 0f
+        val sixth = when (most) {
+            red -> (green - blue) / spread
+            green -> (blue - red) / spread + 2
+            else -> (red - green) / spread + 4
+        }
+        return (sixth * 60 + 360) % 360
+    }
+
+    @Test
+    fun aBackdropWithoutCoverArtMixesColoursWithBlueLeading() {
+        for ((number, palette) in SOFT_PALETTES.withIndex()) for (dark in listOf(true, false)) {
+            val field = colorField(palette, size = 64)
+            val hues = blurred(IntArray(field.size) { toned(field[it], dark, saturation = 1f) }, size = 64, radius = 5)
+                .map { hueOf(it) }
+            fun share(range: ClosedFloatingPointRange<Float>) = hues.count { it in range }.toFloat() / hues.size
+
+            val blue = share(190f..250f)
+            val rosy = share(255f..345f)
+            val mint = share(90f..175f)
+            val found = "palette $number, dark $dark: blue $blue, rosy $rosy, mint $mint"
+            assertTrue(found, blue in 0.35f..0.65f)
+            assertTrue(found, rosy >= 0.12f && mint >= 0.12f)
+            assertTrue(found, blue > rosy && blue > mint)
+        }
+    }
+
     @Test
     fun blurringOneColourChangesNothing() {
         val flat = IntArray(64) { 0xFF336699.toInt() }
@@ -82,10 +116,12 @@ class BackdropPixelsTest {
 
     @Test
     fun aColourFieldShowsItsColoursInDifferentPlaces() {
-        val field = colorField(intArrayOf(0xFFFF0000.toInt(), 0xFF00FF00.toInt(), 0xFF0000FF.toInt()), size = 20)
+        val colours = intArrayOf(0xFFFF0000.toInt(), 0xFF00FF00.toInt(), 0xFF0000FF.toInt(), 0xFFFFFF00.toInt())
+        val field = colorField(colours, size = 20)
 
-        assertTrue((field[4 * 20 + 4] shr 16 and 0xFF) > 200)
-        assertTrue((field[7 * 20 + 16] shr 8 and 0xFF) > 200)
-        assertTrue((field[16 * 20 + 6] and 0xFF) > 200)
+        assertTrue((field[5 * 20 + 5] shr 16 and 0xFF) > 200)
+        assertTrue((field[6 * 20 + 14] shr 8 and 0xFF) > 200)
+        assertTrue((field[14 * 20 + 13] and 0xFF) > 200)
+        assertTrue((field[13 * 20 + 4] shr 16 and 0xFF) > 200 && (field[13 * 20 + 4] shr 8 and 0xFF) > 200)
     }
 }
