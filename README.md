@@ -50,7 +50,7 @@ Dự án đang được phát triển. Thư viện nhạc và phần phát nhạ
 | JDK | 21 |
 | Android SDK | Platform 37.1 |
 
-Ứng dụng đã được chạy thử trên điện thoại Android 17. Chưa kiểm tra trên máy tính bảng.
+Ứng dụng đã được chạy thử trên điện thoại Android 17 và máy tính bảng Android 13. Đã phát thử các định dạng MP3, M4A (AAC và ALAC), FLAC, WAV, OGG và Opus.
 
 ## Build và cài đặt
 
