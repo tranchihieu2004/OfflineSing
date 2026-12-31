@@ -1,0 +1,160 @@
+package com.tranchihieu.offlinesing.feature.player
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.util.lerp
+
+/*
+ * The pieces that the mini player and the full player both have. While one turns into the other,
+ * each piece travels from its place on the bar to its place on the screen.
+ */
+
+/** How a piece is made to cover its counterpart. */
+internal enum class Fit {
+    /** Grows as a whole, centre to centre: pictures and buttons. */
+    WHOLE,
+
+    /** Grows in length only: the timeline. */
+    LENGTH,
+
+    /** Grows with its letters, keeping the start of the line in place. */
+    TEXT,
+}
+
+/** @param sidewaysLate whether the piece rises first and only then spreads, to stay clear of the text */
+internal enum class Part(val fit: Fit, val sidewaysLate: Boolean = false) {
+    COVER(Fit.WHOLE),
+    TITLE(Fit.TEXT),
+    ARTIST(Fit.TEXT),
+    ELAPSED(Fit.TEXT, sidewaysLate = true),
+    TIMELINE(Fit.LENGTH, sidewaysLate = true),
+    DURATION(Fit.TEXT, sidewaysLate = true),
+    PLAY(Fit.WHOLE),
+    NEXT(Fit.WHOLE),
+}
+
+/** How to draw a piece of the player: scaled about [pivot], then moved by [shift]. */
+internal data class PartTransform(val pivot: Offset, val scaleX: Float, val scaleY: Float, val shift: Offset)
+
+// Letters of the two sizes differ only a little, whatever the number of lines.
+private const val SMALLEST_TEXT = 0.7f
+private const val LARGEST_TEXT = 1.2f
+
+// The timeline of the bar is thinner than that of the player.
+private const val BAR_THICKNESS = 0.4f
+
+// Over this first share of the way the piece on the bar gives way to the one on the player.
+private const val HANDOVER = 0.12f
+
+// Pieces that the bar does not have come in over the last part of the way.
+private const val LATE_FROM = 0.4f
+
+/**
+ * @param from where the piece is on the bar
+ * @param to where it rests on the full player
+ * @param progress 0 on the bar, 1 on the full player
+ */
+internal fun partTransform(
+    from: Rect,
+    to: Rect,
+    fit: Fit,
+    progress: Float,
+    sidewaysLate: Boolean = false,
+): PartTransform {
+    val start = if (fit == Fit.TEXT) from.centerLeft else from.center
+    val end = if (fit == Fit.TEXT) to.centerLeft else to.center
+    val scaleX = when (fit) {
+        Fit.WHOLE, Fit.LENGTH -> from.width / to.width
+        Fit.TEXT -> (from.height / to.height).coerceIn(SMALLEST_TEXT, LARGEST_TEXT)
+    }
+    val scaleY = if (fit == Fit.LENGTH) BAR_THICKNESS else scaleX
+    // Pieces rise ahead of the card's size, which keeps the rows apart while they are still close.
+    val risen = progress * (2f - progress)
+    val spread = if (sidewaysLate) progress * progress else progress
+    return PartTransform(
+        pivot = end,
+        scaleX = lerp(scaleX, 1f, progress),
+        scaleY = lerp(scaleY, 1f, progress),
+        shift = Offset((start.x - end.x) * (1f - spread), (start.y - end.y) * (1f - risen)),
+    )
+}
+
+/** How solid the player's piece is, the rest being the bar's: their shapes differ, so one fades into the other. */
+internal fun handoverAt(progress: Float): Float {
+    val share = (progress / HANDOVER).coerceIn(0f, 1f)
+    return share * share * (3 - 2 * share)
+}
+
+internal val LocalSheet = compositionLocalOf<SheetState?> { null }
+
+/** A piece on the mini player. It steps aside while its counterpart is on the way. */
+@Composable
+internal fun Modifier.barPart(part: Part): Modifier {
+    val sheet = LocalSheet.current ?: return this
+    return onGloballyPositioned { coordinates ->
+        // Counted from the bar itself, so that the jelly moving the bar does not count.
+        sheet.barContent?.takeIf { it.isAttached }?.let {
+            sheet.barParts[part] = it.localBoundingBoxOf(coordinates, clipBounds = false)
+        }
+    }.graphicsLayer {
+        if (sheet.sharing && sheet.hidden < 1f && part in sheet.playerParts) alpha = 1f - handoverAt(1f - sheet.hidden)
+    }
+}
+
+/**
+ * A piece on the full player.
+ *
+ * @param focus the part of the element that matches the piece on the bar, when not all of it does
+ */
+@Composable
+internal fun Modifier.playerPart(part: Part, focus: (Rect) -> Rect = { it }): Modifier {
+    val sheet = LocalSheet.current ?: return this
+    return onGloballyPositioned { coordinates ->
+        sheet.playerContent?.takeIf { it.isAttached }?.let {
+            sheet.playerParts[part] = it.localBoundingBoxOf(coordinates, clipBounds = false)
+        }
+    }.graphicsLayer {
+        if (!sheet.sharing) return@graphicsLayer
+        val progress = 1f - sheet.hidden
+        val bounds = sheet.playerParts[part]
+        val from = sheet.barParts[part]?.translate(sheet.bar.topLeft)
+        if (bounds == null || from == null) {
+            alpha = fadeAt(progress)
+            return@graphicsLayer
+        }
+        val transform = partTransform(from, focus(bounds), part.fit, progress, part.sidewaysLate)
+        alpha = handoverAt(progress)
+        transformOrigin = TransformOrigin(
+            (transform.pivot.x - bounds.left) / bounds.width,
+            (transform.pivot.y - bounds.top) / bounds.height,
+        )
+        scaleX = transform.scaleX
+        scaleY = transform.scaleY
+        translationX = transform.shift.x
+        translationY = transform.shift.y
+    }
+}
+
+/** For what sits at the top of the screen: it keeps to the top edge of the card instead. */
+@Composable
+internal fun Modifier.ridesCard(): Modifier {
+    val sheet = LocalSheet.current ?: return this
+    return graphicsLayer {
+        if (sheet.sharing) translationY = sheet.bar.top * sheet.hidden.coerceIn(0f, 1f)
+    }
+}
+
+/** Something the bar does not have, which appears once the player is well on its way. */
+@Composable
+internal fun Modifier.arrivesLate(): Modifier {
+    val sheet = LocalSheet.current ?: return this
+    return graphicsLayer {
+        if (sheet.sharing) alpha = ((1f - sheet.hidden - LATE_FROM) / (1f - LATE_FROM)).coerceIn(0f, 1f)
+    }
+}

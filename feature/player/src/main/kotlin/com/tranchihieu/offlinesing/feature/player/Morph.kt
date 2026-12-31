@@ -48,8 +48,14 @@ internal fun fadeAt(progress: Float): Float {
  * @param anchor the place the card grows from and shrinks into
  * @param progress 0 at the anchor, 1 filling the screen, a little more while a spring overshoots
  */
-internal fun morphFrame(anchor: Rect, screen: Size, progress: Float, corner: Float): MorphFrame {
-    val drawnIn = 1f - PULL_IN * sin(PI.toFloat() * progress.coerceIn(0f, 1f))
+internal fun morphFrame(
+    anchor: Rect,
+    screen: Size,
+    progress: Float,
+    corner: Float,
+    pullIn: Float = PULL_IN,
+): MorphFrame {
+    val drawnIn = 1f - pullIn * sin(PI.toFloat() * progress.coerceIn(0f, 1f))
     val width = lerp(anchor.width, screen.width, progress) * drawnIn
     val height = lerp(anchor.height, screen.height, progress) * drawnIn
     val centerX = lerp(anchor.center.x, screen.width / 2, progress)
@@ -75,7 +81,9 @@ private fun Density.frameOn(sheet: SheetState, screen: Size): MorphFrame {
     // Before the bar has been measured, the card comes from a strip along the bottom.
     val anchor = sheet.anchor.takeUnless { it.isEmpty }
         ?: Rect(0f, screen.height - 80.dp.toPx(), screen.width, screen.height)
-    return morphFrame(anchor, screen, 1f - sheet.hidden, CORNER.toPx())
+    // Pieces on their way to the bar travel in straight lines, which the card must not cut across.
+    val pullIn = if (sheet.sharing) 0f else PULL_IN
+    return morphFrame(anchor, screen, 1f - sheet.hidden, CORNER.toPx(), pullIn)
 }
 
 /** Draws a full screen surface as the card on its way out of, or back into, the sheet's anchor. */
@@ -83,17 +91,36 @@ internal fun Modifier.morphCard(sheet: SheetState): Modifier = graphicsLayer {
     val frame = frameOn(sheet, size)
     translationX = frame.left
     translationY = frame.top
-    alpha = frame.alpha
+    // On the way to and from the bar only the background is faded and cut to the card: the pieces
+    // stay solid, and may run a little ahead of it.
+    alpha = if (sheet.sharing) 1f else frame.alpha
+    clip = !sheet.sharing
+    shape = Card(frame.width, frame.height, frame.corner)
+}
+
+/** The background of a [morphCard]. */
+internal fun Modifier.morphBackground(sheet: SheetState): Modifier = graphicsLayer {
+    if (!sheet.sharing) return@graphicsLayer
+    val frame = frameOn(sheet, size)
+    alpha = fadeAt(1f - sheet.hidden)
     clip = true
     shape = Card(frame.width, frame.height, frame.corner)
 }
 
-/** Shrinks what a [morphCard] holds, centred in the card. */
+/**
+ * What a [morphCard] holds. Growing out of a row it shrinks as a whole, centred in the card. On the
+ * way to and from the bar it stays where it is on the screen, and its pieces move by themselves.
+ */
 internal fun Modifier.morphContent(sheet: SheetState): Modifier = graphicsLayer {
     val frame = frameOn(sheet, size)
     transformOrigin = TransformOrigin(0f, 0f)
-    scaleX = frame.scale
-    scaleY = frame.scale
-    translationX = (frame.width - size.width * frame.scale) / 2
-    translationY = (frame.height - size.height * frame.scale) / 2
+    if (sheet.sharing) {
+        translationX = -frame.left
+        translationY = -frame.top
+    } else {
+        scaleX = frame.scale
+        scaleY = frame.scale
+        translationX = (frame.width - size.width * frame.scale) / 2
+        translationY = (frame.height - size.height * frame.scale) / 2
+    }
 }

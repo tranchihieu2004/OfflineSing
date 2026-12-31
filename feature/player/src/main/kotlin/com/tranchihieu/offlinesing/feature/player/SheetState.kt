@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.Saver
@@ -14,6 +15,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.LayoutCoordinates
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -62,6 +64,17 @@ internal class SheetState(initiallyOpen: Boolean, private val scope: CoroutineSc
     private var origin by mutableStateOf<Rect?>(null)
 
     val anchor: Rect get() = origin ?: bar
+
+    /** Whether the player turns into the bar piece by piece, rather than shrinking into a row. */
+    val sharing: Boolean get() = origin == null
+
+    /** Where the pieces both players have are: on the bar counted from its corner, on the screen in full. */
+    val barParts = mutableStateMapOf<Part, Rect>()
+    val playerParts = mutableStateMapOf<Part, Rect>()
+
+    /** What the places of the pieces are counted from. */
+    var barContent: LayoutCoordinates? = null
+    var playerContent: LayoutCoordinates? = null
 
     /** Pixels a finger moves to take the player from one end to the other, so that it stays under it. */
     private val travel: Float get() = bar.top.takeIf { it > 0f } ?: height.toFloat()

@@ -1,6 +1,7 @@
 package com.tranchihieu.offlinesing.feature.player
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -10,7 +11,8 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Surface
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -25,6 +27,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -94,7 +98,10 @@ fun PlayerHost(player: PlayerConnection, content: @Composable (Modifier, openPla
                 }
             }
             if (hasSong) {
-                CompositionLocalProvider(LocalHazeState provides barHaze.takeIf { glass }) {
+                CompositionLocalProvider(
+                    LocalHazeState provides barHaze.takeIf { glass },
+                    LocalSheet provides sheet,
+                ) {
                     MiniPlayer(
                         player = player,
                         state = state,
@@ -116,18 +123,26 @@ fun PlayerHost(player: PlayerConnection, content: @Composable (Modifier, openPla
             }
             // The gesture is read by a box that stays put, while the surface inside it moves.
             Box(Modifier.fillMaxSize().then(swipe)) {
-                Surface(Modifier.fillMaxSize().morphCard(sheet)) {
+                // Not a Surface, which would also cut off the pieces that run ahead of the card.
+                CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
                     val sheetHaze = rememberHazeState()
-                    Box {
-                        // The backdrop fills the card, whatever its shape; only what lies on it shrinks.
-                        GlassBackdrop(
-                            art = state.current?.artwork,
-                            seed = seed,
-                            moving = state.isPlaying,
-                            modifier = Modifier.hazeSource(sheetHaze),
-                        )
-                        CompositionLocalProvider(LocalHazeState provides sheetHaze.takeIf { glass }) {
-                            Box(Modifier.fillMaxSize().morphContent(sheet)) {
+                    // Touches must not reach the screen behind.
+                    Box(Modifier.fillMaxSize().morphCard(sheet).pointerInput(Unit) {}) {
+                        // The backdrop fills the card, whatever its shape.
+                        Box(Modifier.fillMaxSize().morphBackground(sheet)) {
+                            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
+                            GlassBackdrop(
+                                art = state.current?.artwork,
+                                seed = seed,
+                                moving = state.isPlaying,
+                                modifier = Modifier.hazeSource(sheetHaze),
+                            )
+                        }
+                        CompositionLocalProvider(
+                            LocalHazeState provides sheetHaze.takeIf { glass },
+                            LocalSheet provides sheet,
+                        ) {
+                            Box(Modifier.fillMaxSize().morphContent(sheet).onPlaced { sheet.playerContent = it }) {
                                 if (showQueue) {
                                     QueueScreen(state, player, onBack = { showQueue = false })
                                 } else {

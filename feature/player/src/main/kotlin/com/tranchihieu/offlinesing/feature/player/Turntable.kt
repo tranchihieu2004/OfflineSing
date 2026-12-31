@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -79,7 +80,7 @@ internal fun Turntable(art: AudioArt?, playing: Boolean, progress: Float, modifi
 
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         val side = min(maxWidth, maxHeight)
-        Box(Modifier.size(side)) {
+        Box(Modifier.size(side).playerPart(Part.COVER, focus = ::recordIn)) {
             Canvas(Modifier.fillMaxSize()) { drawVinyl() }
             if (art != null) {
                 AsyncImage(
@@ -96,13 +97,19 @@ internal fun Turntable(art: AudioArt?, playing: Boolean, progress: Float, modifi
             if (!hasPicture) NoteLabel(side, Modifier.graphicsLayer { rotationZ = motion.recordDegrees })
             // Drawn over the picture, so that the grooves look pressed into it.
             Canvas(Modifier.fillMaxSize()) { drawSurface(hasPicture) }
-            Canvas(Modifier.fillMaxSize()) {
+            Canvas(Modifier.fillMaxSize().arrivesLate()) {
                 if (hasPicture) drawSpindle()
                 drawToneArm(armDegrees(motion.needle), motion.lift)
             }
         }
     }
 }
+
+/** Where the record lies within the square the turntable is drawn in. */
+private fun recordIn(square: Rect) = Rect(
+    center = Offset(square.left + square.width * RECORD_X, square.top + square.width * RECORD_Y),
+    radius = square.width * RECORD_RADIUS,
+)
 
 /** Places a disc of [radius], a share of [side], at the centre of the record. */
 private fun Modifier.onRecord(side: Dp, radius: Float): Modifier = this

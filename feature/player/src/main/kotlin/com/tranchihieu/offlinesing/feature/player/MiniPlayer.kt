@@ -37,6 +37,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -105,9 +106,12 @@ internal fun MiniPlayer(
         )
     }
 
+    val sheet = LocalSheet.current
     // The click comes before the hold, so that the hold sees touches first.
     val body = @Composable {
-        BoxWithConstraints(Modifier.clickable(onClick = onOpen).then(scrubbing)) {
+        BoxWithConstraints(
+            Modifier.onPlaced { sheet?.barContent = it }.clickable(onClick = onOpen).then(scrubbing),
+        ) {
             val timeline = @Composable { timelineModifier: Modifier ->
                 Timeline(shown, duration, scrubbing = scrub != null, modifier = timelineModifier)
             }
@@ -118,7 +122,7 @@ internal fun MiniPlayer(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Artwork(song.artwork, Modifier.size(COVER))
+                    Artwork(song.artwork, Modifier.size(COVER).barPart(Part.COVER))
                     TitleAndArtist(song, Modifier.width(240.dp))
                     timeline(Modifier.weight(1f))
                     Buttons(player, state)
@@ -129,7 +133,7 @@ internal fun MiniPlayer(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Artwork(song.artwork, Modifier.size(COVER))
+                        Artwork(song.artwork, Modifier.size(COVER).barPart(Part.COVER))
                         TitleAndArtist(song, Modifier.weight(1f))
                         Buttons(player, state)
                     }
@@ -174,12 +178,14 @@ private fun TitleAndArtist(song: QueueItem, modifier: Modifier) {
     Column(modifier) {
         Text(
             text = song.title,
+            modifier = Modifier.barPart(Part.TITLE),
             style = MaterialTheme.typography.titleMedium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         Text(
             text = song.artist.ifEmpty { stringResource(UiR.string.unknown_artist) },
+            modifier = Modifier.barPart(Part.ARTIST),
             style = MaterialTheme.typography.bodyMedium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -190,10 +196,10 @@ private fun TitleAndArtist(song: QueueItem, modifier: Modifier) {
 @Composable
 private fun Buttons(player: PlayerConnection, state: PlayerState) {
     Row {
-        IconButton(onClick = player::togglePlay, modifier = Modifier.size(BUTTON)) {
+        IconButton(onClick = player::togglePlay, modifier = Modifier.size(BUTTON).barPart(Part.PLAY)) {
             PlayPauseIcon(state.showPause, Modifier.size(BUTTON_ICON))
         }
-        IconButton(onClick = player::next, modifier = Modifier.size(BUTTON)) {
+        IconButton(onClick = player::next, modifier = Modifier.size(BUTTON).barPart(Part.NEXT)) {
             Icon(
                 painter = painterResource(R.drawable.ic_skip_next),
                 contentDescription = stringResource(R.string.next_song),
@@ -212,13 +218,21 @@ private fun Timeline(shownMs: Long, durationMs: Long, scrubbing: Boolean, modifi
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(formatDuration(shownMs), style = MaterialTheme.typography.labelMedium)
+        Text(
+            text = formatDuration(shownMs),
+            modifier = Modifier.barPart(Part.ELAPSED),
+            style = MaterialTheme.typography.labelMedium,
+        )
         LinearProgressIndicator(
             progress = { if (durationMs > 0) shownMs.toFloat() / durationMs else 0f },
-            modifier = Modifier.weight(1f).height(thickness),
+            modifier = Modifier.weight(1f).height(thickness).barPart(Part.TIMELINE),
             drawStopIndicator = {},
         )
-        Text(formatDuration(durationMs), style = MaterialTheme.typography.labelMedium)
+        Text(
+            text = formatDuration(durationMs),
+            modifier = Modifier.barPart(Part.DURATION),
+            style = MaterialTheme.typography.labelMedium,
+        )
     }
 }
 
