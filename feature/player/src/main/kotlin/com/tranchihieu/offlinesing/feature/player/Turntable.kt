@@ -77,6 +77,10 @@ internal fun Turntable(art: AudioArt?, playing: Boolean, progress: Float, modifi
                     .size(side * (LABEL_RADIUS * 2))
                     .graphicsLayer { rotationZ = motion.recordDegrees }
                     .clip(CircleShape),
+                // Beside the spindle rather than under it, where it also shows the record turning.
+                noteModifier = Modifier
+                    .offset(y = -side * (LABEL_RADIUS * 0.5f))
+                    .size(side * (LABEL_RADIUS * 0.7f)),
             )
             Canvas(Modifier.fillMaxSize()) {
                 drawSpindle()
