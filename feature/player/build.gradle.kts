@@ -37,4 +37,6 @@ dependencies {
     implementation(libs.reorderable)
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
+
+    testImplementation(libs.junit)
 }

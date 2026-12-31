@@ -39,7 +39,6 @@ import com.tranchihieu.offlinesing.core.playback.PlayerConnection
 import com.tranchihieu.offlinesing.core.playback.PlayerState
 import com.tranchihieu.offlinesing.core.playback.QueueItem
 import com.tranchihieu.offlinesing.core.playback.RepeatMode
-import com.tranchihieu.offlinesing.core.ui.Artwork
 import com.tranchihieu.offlinesing.core.ui.formatDuration
 import com.tranchihieu.offlinesing.core.ui.R as UiR
 
@@ -60,16 +59,33 @@ internal fun NowPlayingScreen(
         },
     ) { padding ->
         val song = state.current ?: return@Scaffold
+        val position = rememberPosition(player, state)
+        val duration = song.durationMs.coerceAtLeast(1)
+        // While dragging, the thumb and the needle follow the finger rather than playback.
+        var dragged by remember(song.uid) { mutableStateOf<Float?>(null) }
+        val shown = dragged ?: position.coerceIn(0, duration).toFloat()
+        val seek = SeekBarState(
+            shown = shown,
+            duration = duration,
+            onDrag = { dragged = it },
+            onRelease = {
+                dragged?.let { player.seekTo(it.toLong()) }
+                dragged = null
+            },
+        )
+        val turntable = @Composable { modifier: Modifier ->
+            Turntable(song.artwork, state.isPlaying, shown / duration, modifier)
+        }
         BoxWithConstraints(Modifier.fillMaxSize().padding(padding).padding(24.dp)) {
-            // Landscape phones and tablets have the cover beside the controls.
+            // Landscape phones and tablets have the record beside the controls.
             if (maxWidth > maxHeight) {
                 Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
-                    Artwork(song.artwork, Modifier.aspectRatio(1f, matchHeightConstraintsFirst = true))
+                    turntable(Modifier.aspectRatio(1f, matchHeightConstraintsFirst = true))
                     Column(
                         modifier = Modifier.weight(1f).fillMaxSize().verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.Center,
                     ) {
-                        Controls(song, state, player, onOpenQueue)
+                        Controls(song, state, player, seek, onOpenQueue)
                     }
                 }
             } else {
@@ -79,10 +95,10 @@ internal fun NowPlayingScreen(
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Artwork(song.artwork, Modifier.widthIn(max = 480.dp).aspectRatio(1f))
+                        turntable(Modifier.widthIn(max = 480.dp).aspectRatio(1f))
                     }
                     Spacer(Modifier.size(16.dp))
-                    Controls(song, state, player, onOpenQueue)
+                    Controls(song, state, player, seek, onOpenQueue)
                 }
             }
         }
@@ -94,6 +110,7 @@ private fun Controls(
     song: QueueItem,
     state: PlayerState,
     player: PlayerConnection,
+    seek: SeekBarState,
     onOpenQueue: () -> Unit,
 ) {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -112,32 +129,30 @@ private fun Controls(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        SeekBar(song, state, player)
+        SeekBar(seek)
         Transport(state, player, onOpenQueue)
     }
 }
 
-@Composable
-private fun SeekBar(song: QueueItem, state: PlayerState, player: PlayerConnection) {
-    val position = rememberPosition(player, state)
-    val duration = song.durationMs.coerceAtLeast(1)
-    // While dragging, the thumb follows the finger rather than the playback position.
-    var dragged by remember(song.uid) { mutableStateOf<Float?>(null) }
-    val shown = dragged ?: position.coerceIn(0, duration).toFloat()
+private class SeekBarState(
+    val shown: Float,
+    val duration: Long,
+    val onDrag: (Float) -> Unit,
+    val onRelease: () -> Unit,
+)
 
+@Composable
+private fun SeekBar(seek: SeekBarState) {
     Slider(
-        value = shown,
-        onValueChange = { dragged = it },
-        onValueChangeFinished = {
-            dragged?.let { player.seekTo(it.toLong()) }
-            dragged = null
-        },
-        valueRange = 0f..duration.toFloat(),
+        value = seek.shown,
+        onValueChange = seek.onDrag,
+        onValueChangeFinished = seek.onRelease,
+        valueRange = 0f..seek.duration.toFloat(),
         modifier = Modifier.padding(top = 8.dp),
     )
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(formatDuration(shown.toLong()), style = MaterialTheme.typography.labelMedium)
-        Text(formatDuration(song.durationMs), style = MaterialTheme.typography.labelMedium)
+        Text(formatDuration(seek.shown.toLong()), style = MaterialTheme.typography.labelMedium)
+        Text(formatDuration(seek.duration), style = MaterialTheme.typography.labelMedium)
     }
 }
 
