@@ -13,10 +13,12 @@ Dự án đang được phát triển. Thư viện nhạc và phần phát nhạ
 - Ẩn file ngắn và ẩn thư mục không muốn hiển thị
 - Phát nhạc nền, điều khiển qua thông báo và phím media
 - Mini player và màn hình đang phát với đĩa than: kim đi dần từ ngoài vào trong theo bài hát và nhấc lên khi tạm dừng
-- Vuốt thanh phát lên để mở màn hình đang phát, vuốt xuống để quay lại danh sách
+- Chạm một bài để mở ngay màn hình đang phát; vuốt thanh phát lên để mở lại, vuốt xuống để quay lại danh sách
+- Nhấn giữ thanh phát rồi vuốt ngang để tua ngay trong thư viện
 - Hàng đợi: phát tiếp theo, thêm vào cuối, nhấn giữ để sắp xếp, xoá, trộn bài; lặp một bài hoặc cả hàng đợi
 - Nhớ hàng đợi và vị trí đang nghe khi mở lại
 - Chọn giao diện: theo hệ thống, sáng, tối, xám hoặc liquid glass (khúc xạ nền cần Android 13 trở lên)
+- Giao diện liquid glass có nền màu lấy từ ảnh bìa trôi chậm khi phát nhạc, và các tấm kính co giãn theo ngón tay
 - Giao diện tiếng Việt và tiếng Anh
 
 ## Lộ trình
