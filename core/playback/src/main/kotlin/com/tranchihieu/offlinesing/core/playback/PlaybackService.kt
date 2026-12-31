@@ -12,11 +12,13 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSession.ConnectionResult
 import androidx.media3.session.MediaSession.MediaItemsWithStartPosition
 import androidx.media3.session.MediaSessionService
+import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
 import com.tranchihieu.offlinesing.core.data.LibraryRepository
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
@@ -43,6 +45,7 @@ class PlaybackService : MediaSessionService() {
 
     /** Until the saved queue is back, an empty player must not overwrite it. */
     private var restored = false
+    private lateinit var restoring: Job
     private var failuresInARow = 0
 
     override fun onCreate() {
@@ -64,8 +67,9 @@ class PlaybackService : MediaSessionService() {
         openAppIntent()?.let(builder::setSessionActivity)
         session = builder.build()
 
+        restoring = scope.launch { restore(player) }
         scope.launch {
-            restore(player)
+            restoring.join()
             dropDeletedSongs(player)
         }
         scope.launch {
@@ -173,15 +177,23 @@ class PlaybackService : MediaSessionService() {
     }
 
     private inner class SessionCallback : MediaSession.Callback {
-        override fun onConnect(
+        /**
+         * Controllers are let in once the saved queue is back. One that connected earlier would
+         * report an empty queue, and the app would close its player on a mere screen rotation.
+         */
+        override fun onConnectAsync(
             session: MediaSession,
             controller: MediaSession.ControllerInfo,
-        ): ConnectionResult {
+        ): ListenableFuture<ConnectionResult> {
             // Other apps may only control playback if the system trusts them to.
             if (controller.packageName != packageName && !controller.isTrusted) {
-                return ConnectionResult.reject()
+                return Futures.immediateFuture(ConnectionResult.reject())
             }
-            return ConnectionResult.AcceptedResultBuilder(session).build()
+            val result = SettableFuture.create<ConnectionResult>()
+            restoring.invokeOnCompletion {
+                result.set(ConnectionResult.AcceptedResultBuilder(session).build())
+            }
+            return result
         }
 
         override fun onPlaybackResumption(
