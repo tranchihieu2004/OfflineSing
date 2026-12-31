@@ -36,7 +36,7 @@ val LocalBottomBarInset = compositionLocalOf<Dp> { 0.dp }
 
 // Stretched over the screen, so few pixels are needed and they already look blurred.
 private const val BACKDROP_PX = 32
-private const val ART_SCRIM = 0.5f
+private const val ART_SCRIM = 0.75f
 private const val PANEL_TINT = 0.45f
 
 /**
@@ -68,7 +68,7 @@ fun GlassBackdrop(art: AudioArt?, modifier: Modifier = Modifier) {
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize().blur(48.dp),
             )
-            // Keeps text readable over bright covers.
+            // Keeps small text readable over covers that are very bright or very dark.
             Box(Modifier.fillMaxSize().background(base.copy(alpha = ART_SCRIM)))
         }
     }
