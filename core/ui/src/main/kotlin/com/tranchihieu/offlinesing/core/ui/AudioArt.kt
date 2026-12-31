@@ -19,8 +19,8 @@ import kotlinx.coroutines.withContext
 
 private const val ARTWORK_PX = 384
 
-/** Cover art embedded in, or stored next to, an audio file. */
-data class AudioArt(val uri: Uri, val version: Long)
+/** Cover art embedded in, or stored next to, an audio file, at most [sizePx] pixels on a side. */
+data class AudioArt(val uri: Uri, val version: Long, val sizePx: Int = ARTWORK_PX)
 
 val Song.artwork: AudioArt
     get() = AudioArt(uri = contentUri, version = dateModifiedSec)
@@ -28,7 +28,7 @@ val Song.artwork: AudioArt
 private class AudioArtFetcher(private val art: AudioArt, private val context: Context) : Fetcher {
     override suspend fun fetch(): FetchResult? = withContext(Dispatchers.IO) {
         val bitmap = try {
-            context.contentResolver.loadThumbnail(art.uri, Size(ARTWORK_PX, ARTWORK_PX), null)
+            context.contentResolver.loadThumbnail(art.uri, Size(art.sizePx, art.sizePx), null)
         } catch (_: IOException) {
             // Most files without cover art end up here; the placeholder is shown instead.
             return@withContext null
@@ -39,7 +39,7 @@ private class AudioArtFetcher(private val art: AudioArt, private val context: Co
 
 fun artworkImageLoader(context: Context): ImageLoader = ImageLoader.Builder(context)
     .components {
-        add(Keyer<AudioArt> { art, _: Options -> "${art.uri}@${art.version}" })
+        add(Keyer<AudioArt> { art, _: Options -> "${art.uri}@${art.version}@${art.sizePx}" })
         add(Fetcher.Factory<AudioArt> { art, options, _ -> AudioArtFetcher(art, options.context) })
     }
     .build()

@@ -17,7 +17,7 @@ import coil3.compose.AsyncImage
 
 /** Cover art with a music note underneath for files that have none. */
 @Composable
-fun Artwork(art: AudioArt?, modifier: Modifier = Modifier, noteModifier: Modifier = Modifier) {
+fun Artwork(art: AudioArt?, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(8.dp))
@@ -28,7 +28,6 @@ fun Artwork(art: AudioArt?, modifier: Modifier = Modifier, noteModifier: Modifie
             painter = painterResource(R.drawable.ic_music_note),
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = noteModifier,
         )
         if (art != null) {
             AsyncImage(
