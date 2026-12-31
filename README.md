@@ -4,13 +4,18 @@
 
 ## Trạng thái
 
-Dự án đang được phát triển. Phần thư viện nhạc đã hoạt động; ứng dụng chưa phát được nhạc.
+Dự án đang được phát triển. Thư viện nhạc và phần phát nhạc cơ bản đã hoạt động.
 
 Đã có:
 
 - Quét file nhạc trên máy bằng MediaStore, tự cập nhật khi file thay đổi
 - Duyệt theo bài hát, album, nghệ sĩ, thể loại và thư mục, kèm ảnh bìa
 - Ẩn file ngắn và ẩn thư mục không muốn hiển thị
+- Phát nhạc nền, điều khiển qua thông báo và phím media
+- Mini player và màn hình đang phát với đĩa than: kim đi dần từ ngoài vào trong theo bài hát và nhấc lên khi tạm dừng
+- Vuốt thanh phát lên để mở màn hình đang phát, vuốt xuống để quay lại danh sách
+- Hàng đợi: phát tiếp theo, thêm vào cuối, nhấn giữ để sắp xếp, xoá, trộn bài; lặp một bài hoặc cả hàng đợi
+- Nhớ hàng đợi và vị trí đang nghe khi mở lại
 - Giao diện tiếng Việt và tiếng Anh
 
 ## Lộ trình
@@ -33,6 +38,7 @@ Dự án đang được phát triển. Phần thư viện nhạc đã hoạt đ�
 ## Công nghệ
 
 - Kotlin, Coroutines, Jetpack Compose, Material 3, Navigation Compose
+- Media3 1.11.2 (ExoPlayer, MediaSession)
 - Room, DataStore, Hilt, Coil
 - Gradle 9.9.4, Android Gradle Plugin 9.5.3, Kotlin 2.4.21
 
@@ -44,7 +50,7 @@ Dự án đang được phát triển. Phần thư viện nhạc đã hoạt đ�
 | JDK | 21 |
 | Android SDK | Platform 37.1 |
 
-Ứng dụng đã được chạy thử trên Android 13 và Android 17.
+Ứng dụng đã được chạy thử trên điện thoại Android 17. Chưa kiểm tra trên máy tính bảng.
 
 ## Build và cài đặt
 
@@ -74,9 +80,12 @@ File APK nằm ở `app/build/outputs/apk/debug/app-debug.apk`.
 ## Cấu trúc thư mục
 
 ```
-app/                điểm khởi chạy và theme
+app/                điểm khởi chạy, theme và điều hướng
 core/data/          quét MediaStore, cơ sở dữ liệu, cài đặt
+core/playback/      dịch vụ phát nhạc, hàng đợi, lưu phiên phát
+core/ui/            thành phần giao diện dùng chung
 feature/library/    màn hình thư viện và cài đặt
+feature/player/     mini player, màn hình đang phát, hàng đợi
 gradle/             version catalog và Gradle wrapper
 scripts/            thiết lập biến môi trường cho dòng lệnh
 ```
