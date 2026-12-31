@@ -28,18 +28,16 @@ fun List<Song>.sortedByTitle(): List<Song> {
     return sortedWith(compareBy<Song, String>(names) { it.title }.thenBy { it.id })
 }
 
-/** Applies the user's filters. Excluding a folder also excludes everything below it. */
+/**
+ * Applies the user's filters. Each folder is excluded on its own: subfolders are listed
+ * separately in settings and keep their own switch.
+ */
 fun List<Song>.visibleWith(settings: LibrarySettings): List<Song> {
     val minDurationMs = settings.minDurationSec * MILLIS_PER_SECOND
     return filter { song ->
-        song.durationMs >= minDurationMs &&
-            settings.excludedFolders.none { isSameOrBelow(song.folderKey, it) }
+        song.durationMs >= minDurationMs && song.folderKey !in settings.excludedFolders
     }
 }
-
-private fun isSameOrBelow(folderKey: String, parentKey: String): Boolean =
-    folderKey == parentKey ||
-        folderKey.startsWith(if (parentKey.endsWith(':')) parentKey else "$parentKey/")
 
 fun albumsOf(songs: List<Song>): List<SongGroup> = songs.groupSorted(
     key = { it.albumId.toString() },

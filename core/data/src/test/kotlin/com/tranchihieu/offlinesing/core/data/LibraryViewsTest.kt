@@ -23,7 +23,7 @@ class LibraryViewsTest {
     }
 
     @Test
-    fun `excluding a folder hides its subfolders but not siblings`() {
+    fun `excluding a folder hides only the songs directly in it`() {
         val songs = listOf(
             song(1, folder = "Download"),
             song(2, folder = "Download/Zalo"),
@@ -32,7 +32,15 @@ class LibraryViewsTest {
         )
         val settings = LibrarySettings(excludedFolders = setOf("external_primary:Download"))
 
-        assertEquals(listOf(3L, 4L), songs.visibleWith(settings).map { it.id })
+        assertEquals(listOf(2L, 3L, 4L), songs.visibleWith(settings).map { it.id })
+    }
+
+    @Test
+    fun `excluding the storage root keeps other folders`() {
+        val songs = listOf(song(1, folder = ""), song(2, folder = "Music"))
+        val settings = LibrarySettings(excludedFolders = setOf("external_primary:"))
+
+        assertEquals(listOf(2L), songs.visibleWith(settings).map { it.id })
     }
 
     @Test
