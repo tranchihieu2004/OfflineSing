@@ -8,8 +8,8 @@ import kotlin.math.acos
 import kotlin.math.atan2
 import kotlin.math.hypot
 
-/** 33 1/3 turns a minute, in degrees per second. */
-internal const val PLAYING_SPEED = 200f
+/** Degrees per second: one turn in 15 s. A real record's 33 1/3 turns a minute make a picture hard to watch. */
+internal const val PLAYING_SPEED = 24f
 private const val SPIN_UP = PLAYING_SPEED / 0.6f
 private const val SPIN_DOWN = PLAYING_SPEED / 1.2f
 
