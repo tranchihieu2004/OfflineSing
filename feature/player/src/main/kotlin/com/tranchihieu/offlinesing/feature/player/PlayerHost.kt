@@ -69,6 +69,8 @@ fun PlayerHost(player: PlayerConnection, content: @Composable (Modifier, openPla
     val glass = LocalGlassBase.current != null
     val barHaze = rememberHazeState()
     var measuredBar by remember { mutableIntStateOf(0) }
+    val seed = state.current?.fileUri?.toString()
+    val hiddenBehindPlayer by remember(sheet) { derivedStateOf { sheet.hidden == 0f } }
     val barHeight = with(LocalDensity.current) { (if (hasSong) measuredBar else 0).toDp() }
 
     Box(Modifier.fillMaxSize().onSizeChanged { sheet.height = it.height }) {
@@ -76,7 +78,7 @@ fun PlayerHost(player: PlayerConnection, content: @Composable (Modifier, openPla
         val covered = if (sheet.isOpen) Modifier.clearAndSetSemantics {} else Modifier
         Box(Modifier.fillMaxSize().then(covered)) {
             Box(if (glass) Modifier.fillMaxSize().hazeSource(barHaze) else Modifier.fillMaxSize()) {
-                GlassBackdrop(state.current?.artwork)
+                GlassBackdrop(state.current?.artwork, seed, moving = state.isPlaying && !hiddenBehindPlayer)
                 // Screens scroll behind a glass bar, but end above a solid one.
                 CompositionLocalProvider(LocalBottomBarInset provides if (glass) barHeight else 0.dp) {
                     content(
@@ -113,7 +115,12 @@ fun PlayerHost(player: PlayerConnection, content: @Composable (Modifier, openPla
                 Surface(Modifier.fillMaxSize().graphicsLayer { translationY = sheet.hidden * size.height }) {
                     val sheetHaze = rememberHazeState()
                     Box {
-                        GlassBackdrop(state.current?.artwork, Modifier.hazeSource(sheetHaze))
+                        GlassBackdrop(
+                            art = state.current?.artwork,
+                            seed = seed,
+                            moving = state.isPlaying,
+                            modifier = Modifier.hazeSource(sheetHaze),
+                        )
                         CompositionLocalProvider(LocalHazeState provides sheetHaze.takeIf { glass }) {
                             if (showQueue) {
                                 QueueScreen(state, player, onBack = { showQueue = false })

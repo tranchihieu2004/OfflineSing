@@ -33,7 +33,7 @@ fun OfflineSingTheme(mode: ThemeMode, content: @Composable () -> Unit) {
         CompositionLocalProvider(LocalGlassBase provides opaque.surface.takeIf { glass }) {
             Box {
                 // Behind screens that bring no backdrop of their own.
-                GlassBackdrop(art = null)
+                GlassBackdrop(art = null, seed = null, moving = false)
                 content()
             }
         }
