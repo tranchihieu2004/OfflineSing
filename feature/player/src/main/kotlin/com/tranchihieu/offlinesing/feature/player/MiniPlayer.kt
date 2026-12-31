@@ -44,7 +44,9 @@ import com.tranchihieu.offlinesing.core.playback.QueueItem
 import com.tranchihieu.offlinesing.core.ui.Artwork
 import com.tranchihieu.offlinesing.core.ui.formatDuration
 import com.tranchihieu.offlinesing.core.ui.glass
+import com.tranchihieu.offlinesing.core.ui.jelly
 import com.tranchihieu.offlinesing.core.ui.rememberGlassPane
+import com.tranchihieu.offlinesing.core.ui.rememberJelly
 import com.tranchihieu.offlinesing.core.ui.R as UiR
 
 /** From this width the timeline fits between the title and the buttons. */
@@ -130,6 +132,7 @@ internal fun MiniPlayer(
 
     val shape = RoundedCornerShape(28.dp)
     val pane = rememberGlassPane(shape)
+    val jelly = rememberJelly()
     if (pane == null) {
         Surface(modifier, tonalElevation = 3.dp) {
             Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
@@ -147,7 +150,7 @@ internal fun MiniPlayer(
                     .padding(start = 12.dp, end = 12.dp, bottom = 8.dp)
                     .fillMaxWidth(),
             ) {
-                Box(Modifier.glass(pane).clip(shape)) { body() }
+                Box(Modifier.jelly(jelly).glass(pane).clip(shape)) { body() }
                 scrub?.let { ScrubTime(it.targetMs, duration, Modifier.align(Alignment.TopCenter)) }
             }
         }

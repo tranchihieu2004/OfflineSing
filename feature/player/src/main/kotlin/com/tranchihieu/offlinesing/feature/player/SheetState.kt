@@ -1,6 +1,8 @@
 package com.tranchihieu.offlinesing.feature.player
 
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.spring
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -66,7 +68,9 @@ internal class SheetState(initiallyOpen: Boolean, private val scope: CoroutineSc
         isOpen = open
         animation?.cancel()
         animation = scope.launch {
-            animate(hidden, if (open) 0f else 1f, initialVelocity = velocity) { value, _ ->
+            // Softer than the default, so that a flick carries through like something with weight.
+            val glide = spring<Float>(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow)
+            animate(hidden, if (open) 0f else 1f, initialVelocity = velocity, animationSpec = glide) { value, _ ->
                 hidden = value.coerceIn(0f, 1f)
             }
         }

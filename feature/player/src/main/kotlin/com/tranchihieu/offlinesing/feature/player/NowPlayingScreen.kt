@@ -42,7 +42,9 @@ import com.tranchihieu.offlinesing.core.playback.QueueItem
 import com.tranchihieu.offlinesing.core.playback.RepeatMode
 import com.tranchihieu.offlinesing.core.ui.formatDuration
 import com.tranchihieu.offlinesing.core.ui.glass
+import com.tranchihieu.offlinesing.core.ui.jelly
 import com.tranchihieu.offlinesing.core.ui.rememberGlassPane
+import com.tranchihieu.offlinesing.core.ui.rememberJelly
 import com.tranchihieu.offlinesing.core.ui.R as UiR
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -123,7 +125,8 @@ private fun Controls(
     // In the liquid glass theme the controls sit on one pane.
     val pane = rememberGlassPane(RoundedCornerShape(32.dp))
     val inset = if (pane != null) 16.dp else 0.dp
-    Column(Modifier.fillMaxWidth().glass(pane).padding(inset), horizontalAlignment = Alignment.CenterHorizontally) {
+    val jelly = rememberJelly()
+    Column(Modifier.fillMaxWidth().jelly(jelly).glass(pane).padding(inset), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             text = song.title,
             style = MaterialTheme.typography.titleLarge,
