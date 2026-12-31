@@ -4,7 +4,7 @@ import android.app.Application
 import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
-import com.tranchihieu.offlinesing.feature.library.artworkImageLoader
+import com.tranchihieu.offlinesing.core.ui.artworkImageLoader
 import dagger.hilt.android.HiltAndroidApp
 
 @HiltAndroidApp

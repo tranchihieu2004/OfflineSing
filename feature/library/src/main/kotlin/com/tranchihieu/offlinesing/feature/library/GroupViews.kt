@@ -23,13 +23,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.tranchihieu.offlinesing.core.data.library.SongGroup
+import com.tranchihieu.offlinesing.core.ui.Artwork
+import com.tranchihieu.offlinesing.core.ui.artwork
+import com.tranchihieu.offlinesing.core.ui.R as UiR
 
 @Composable
 internal fun groupTitle(group: SongGroup, type: GroupType): String = group.name.ifEmpty {
     stringResource(
         when (type) {
             GroupType.ALBUM -> R.string.unknown_album
-            GroupType.ARTIST -> R.string.unknown_artist
+            GroupType.ARTIST -> UiR.string.unknown_artist
             GroupType.GENRE -> R.string.unknown_genre
             GroupType.FOLDER -> R.string.root_folder
         },

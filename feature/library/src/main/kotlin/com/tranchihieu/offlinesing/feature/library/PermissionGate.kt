@@ -32,7 +32,7 @@ import com.tranchihieu.offlinesing.core.data.hasAudioPermission
 
 /** Shows [content] once the app may read audio files, and explains why until then. */
 @Composable
-internal fun PermissionGate(content: @Composable () -> Unit) {
+fun PermissionGate(content: @Composable () -> Unit) {
     val context = LocalContext.current
     var granted by remember { mutableStateOf(context.hasAudioPermission()) }
     var denied by rememberSaveable { mutableStateOf(false) }

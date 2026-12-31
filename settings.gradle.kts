@@ -17,4 +17,7 @@ dependencyResolutionManagement {
 rootProject.name = "OfflineSing"
 include(":app")
 include(":core:data")
+include(":core:playback")
+include(":core:ui")
 include(":feature:library")
+include(":feature:player")

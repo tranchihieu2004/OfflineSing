@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
@@ -45,6 +43,7 @@ private enum class LibraryTab(val title: Int, val groupType: GroupType?) {
 @Composable
 internal fun LibraryScreen(
     state: LibraryUiState,
+    actions: SongActions,
     onOpenGroup: (GroupType, SongGroup) -> Unit,
     onOpenSettings: () -> Unit,
 ) {
@@ -86,9 +85,7 @@ internal fun LibraryScreen(
 
                     state.content.songs.isEmpty() -> EmptyLibrary(state.allHidden, onOpenSettings)
 
-                    type == null -> LazyColumn(Modifier.fillMaxSize()) {
-                        items(state.content.songs, key = { it.id }) { SongRow(it) }
-                    }
+                    type == null -> SongList(state.content.songs, actions)
 
                     type == GroupType.ALBUM -> AlbumGrid(state.content.albums) { onOpenGroup(type, it) }
 

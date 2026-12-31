@@ -29,12 +29,12 @@ android {
 
 dependencies {
     api(project(":core:data"))
+    implementation(project(":core:ui"))
     implementation(libs.androidx.activity.compose)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.lifecycle.runtime.compose)
-    implementation(libs.androidx.navigation.compose)
-    api(libs.coil.compose)
+    api(libs.androidx.navigation.compose)
     implementation(libs.hilt.android)
     implementation(libs.hilt.viewmodel.compose)
     ksp(libs.hilt.compiler)
