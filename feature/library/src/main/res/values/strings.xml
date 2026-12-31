@@ -7,6 +7,7 @@
     <string name="tab_genres">Genres</string>
     <string name="tab_folders">Folders</string>
     <string name="library_empty">No music found on this device</string>
+    <string name="library_all_hidden">All songs are hidden by your filters</string>
     <string name="unknown_artist">Unknown artist</string>
     <string name="unknown_album">Unknown album</string>
     <string name="unknown_genre">Unknown genre</string>

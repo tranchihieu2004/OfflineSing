@@ -1,5 +1,6 @@
 package com.tranchihieu.offlinesing.feature.library
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -8,10 +9,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
@@ -23,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.tranchihieu.offlinesing.core.data.library.SongGroup
 import kotlinx.coroutines.launch
@@ -70,26 +76,44 @@ internal fun LibraryScreen(
                     )
                 }
             }
-            when {
-                state.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
-                }
-
-                state.content.songs.isEmpty() -> EmptyMessage(stringResource(R.string.library_empty))
-
-                else -> HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { page ->
-                    val tab = LibraryTab.entries[page]
-                    when (val type = tab.groupType) {
-                        null -> LazyColumn(Modifier.fillMaxSize()) {
-                            items(state.content.songs, key = { it.id }) { SongRow(it) }
-                        }
-
-                        GroupType.ALBUM -> AlbumGrid(state.content.albums) { onOpenGroup(type, it) }
-
-                        else -> GroupList(state.content.groups(type), type) { onOpenGroup(type, it) }
+            // The pager stays in place when there is nothing to list, so tabs and swipes keep working.
+            HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { page ->
+                val type = LibraryTab.entries[page].groupType
+                when {
+                    state.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
                     }
+
+                    state.content.songs.isEmpty() -> EmptyLibrary(state.allHidden, onOpenSettings)
+
+                    type == null -> LazyColumn(Modifier.fillMaxSize()) {
+                        items(state.content.songs, key = { it.id }) { SongRow(it) }
+                    }
+
+                    type == GroupType.ALBUM -> AlbumGrid(state.content.albums) { onOpenGroup(type, it) }
+
+                    else -> GroupList(state.content.groups(type), type) { onOpenGroup(type, it) }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun EmptyLibrary(allHidden: Boolean, onOpenSettings: () -> Unit) {
+    // Scrollable so that the pager receives swipes over the whole page.
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(32.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = stringResource(if (allHidden) R.string.library_all_hidden else R.string.library_empty),
+            style = MaterialTheme.typography.bodyLarge,
+            textAlign = TextAlign.Center,
+        )
+        if (allHidden) {
+            Button(onClick = onOpenSettings) { Text(stringResource(R.string.settings_title)) }
         }
     }
 }

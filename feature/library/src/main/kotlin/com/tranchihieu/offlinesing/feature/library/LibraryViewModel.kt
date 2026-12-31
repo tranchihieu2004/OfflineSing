@@ -45,6 +45,8 @@ data class LibraryContent(
 
 data class LibraryUiState(
     val loading: Boolean = true,
+    /** The device has music, but the user's filters hide every song. */
+    val allHidden: Boolean = false,
     val content: LibraryContent = LibraryContent(),
 )
 
@@ -65,19 +67,21 @@ class LibraryViewModel @Inject constructor(
     private val syncedOnce = MutableStateFlow(false)
     private var syncJob: Job? = null
 
-    val library: StateFlow<LibraryUiState> = combine(repository.songs, syncedOnce) { songs, synced ->
-        LibraryUiState(
-            // An empty database before the first scan is not yet an empty library.
-            loading = songs.isEmpty() && !synced,
-            content = LibraryContent(
-                songs = songs,
-                albums = albumsOf(songs),
-                artists = artistsOf(songs),
-                genres = genresOf(songs),
-                folders = foldersOf(songs),
-            ),
-        )
-    }
+    val library: StateFlow<LibraryUiState> =
+        combine(repository.songs, repository.allSongs, syncedOnce) { songs, allSongs, synced ->
+            LibraryUiState(
+                // An empty database before the first scan is not yet an empty library.
+                loading = allSongs.isEmpty() && !synced,
+                allHidden = songs.isEmpty() && allSongs.isNotEmpty(),
+                content = LibraryContent(
+                    songs = songs,
+                    albums = albumsOf(songs),
+                    artists = artistsOf(songs),
+                    genres = genresOf(songs),
+                    folders = foldersOf(songs),
+                ),
+            )
+        }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), LibraryUiState())
 

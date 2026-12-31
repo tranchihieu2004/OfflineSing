@@ -7,6 +7,7 @@
     <string name="tab_genres">Thể loại</string>
     <string name="tab_folders">Thư mục</string>
     <string name="library_empty">Không tìm thấy nhạc trên thiết bị</string>
+    <string name="library_all_hidden">Tất cả bài hát đang bị bộ lọc ẩn đi</string>
     <string name="unknown_artist">Nghệ sĩ không xác định</string>
     <string name="unknown_album">Album không xác định</string>
     <string name="unknown_genre">Thể loại không xác định</string>
