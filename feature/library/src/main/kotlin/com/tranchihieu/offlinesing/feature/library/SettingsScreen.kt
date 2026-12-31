@@ -3,7 +3,7 @@ package com.tranchihieu.offlinesing.feature.library
 import android.app.ActivityManager
 import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -43,7 +43,8 @@ internal fun SettingsScreen(
         LazyColumn(Modifier.fillMaxSize().padding(padding)) {
             item { SectionTitle(stringResource(R.string.settings_min_duration)) }
             item {
-                Row(
+                // Chips move to the next line as a whole instead of squeezing their labels.
+                FlowRow(
                     modifier = Modifier.padding(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
