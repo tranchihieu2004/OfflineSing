@@ -34,9 +34,9 @@ fun OfflineSingApp() {
                 val actions = remember(player, openPlayer) {
                     SongActions(
                         // Choosing a song shows it straight away.
-                        play = { songs, index ->
+                        play = { songs, index, from ->
                             player.play(songs, index)
-                            openPlayer()
+                            openPlayer(from)
                         },
                         playNext = player::playNext,
                         addToQueue = player::addToQueue,

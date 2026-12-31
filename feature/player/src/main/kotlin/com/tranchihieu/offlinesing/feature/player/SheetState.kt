@@ -12,6 +12,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Rect
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -21,6 +22,8 @@ private const val FLING = 0.5f
 
 /** Share of the screen a slow drag must cover to open or close the player. */
 private const val DRAG_SHARE = 0.2f
+
+private const val OVERSHOOT = 0.03f
 
 /**
  * Whether the player ends up open after a drag.
@@ -41,37 +44,57 @@ internal class SheetState(initiallyOpen: Boolean, private val scope: CoroutineSc
     var isOpen by mutableStateOf(initiallyOpen)
         private set
 
-    /** 0 when the player fills the screen, 1 when it is entirely below it. */
+    /** 0 when the player fills the screen, 1 when it has shrunk back to its anchor. */
     var hidden by mutableFloatStateOf(if (initiallyOpen) 0f else 1f)
         private set
 
     /** Height of the screen in pixels. */
     var height = 1
 
+    /** Where the bar at the bottom is, which the player shrinks back into. */
+    var bar by mutableStateOf(Rect.Zero)
+
+    /** What the player was opened from, when that was not the bar. */
+    private var origin by mutableStateOf<Rect?>(null)
+
+    val anchor: Rect get() = origin ?: bar
+
+    /** Pixels a finger moves to take the player from one end to the other, so that it stays under it. */
+    private val travel: Float get() = bar.top.takeIf { it > 0f } ?: height.toFloat()
+
     private var animation: Job? = null
 
     fun dragBy(pixels: Float) {
         animation?.cancel()
-        hidden = (hidden + pixels / height).coerceIn(0f, 1f)
+        origin = null
+        hidden = (hidden + pixels / travel).coerceIn(0f, 1f)
     }
 
     fun release(pixelsPerSecond: Float) {
-        val velocity = pixelsPerSecond / height
-        settle(opensAfterDrag(isOpen, hidden, velocity), velocity)
+        val opens = opensAfterDrag(isOpen, hidden, velocity = pixelsPerSecond / height)
+        settle(opens, velocity = pixelsPerSecond / travel)
     }
 
-    fun open() = settle(true)
+    /** @param from what the player should grow out of, or null for the bar */
+    fun open(from: Rect? = null) {
+        origin = from
+        settle(true)
+    }
 
-    fun close() = settle(false)
+    fun close() {
+        origin = null
+        settle(false)
+    }
 
     private fun settle(open: Boolean, velocity: Float = 0f) {
         isOpen = open
         animation?.cancel()
         animation = scope.launch {
             // Softer than the default, so that a flick carries through like something with weight.
-            val glide = spring<Float>(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow)
+            val glide = spring<Float>(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow)
             animate(hidden, if (open) 0f else 1f, initialVelocity = velocity, animationSpec = glide) { value, _ ->
-                hidden = value.coerceIn(0f, 1f)
+                // Opening may run a little past the screen and settle back.
+                hidden = value.coerceIn(-OVERSHOOT, 1f)
             }
         }
     }

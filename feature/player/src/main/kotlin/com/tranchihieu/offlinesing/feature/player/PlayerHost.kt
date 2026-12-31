@@ -23,6 +23,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -39,15 +40,15 @@ import dev.chrisbanes.haze.rememberHazeState
 
 /**
  * Lays the player over [content]: a bar at the bottom while something is queued, and the full
- * player, which slides up when the bar is tapped or swiped up, or when [content] asks for it, and
- * leaves when swiped down.
+ * player, which grows out of the bar, or out of what [content] names, and shrinks back into the bar
+ * when swiped down.
  */
 @Composable
-fun PlayerHost(player: PlayerConnection, content: @Composable (Modifier, openPlayer: () -> Unit) -> Unit) {
+fun PlayerHost(player: PlayerConnection, content: @Composable (Modifier, openPlayer: (from: Rect?) -> Unit) -> Unit) {
     val state by player.state.collectAsStateWithLifecycle()
     val hasSong = state.current != null
     val sheet = rememberSheetState()
-    val openPlayer = remember(sheet) { { sheet.open() } }
+    val openPlayer = remember(sheet) { { from: Rect? -> sheet.open(from) } }
     var showQueue by rememberSaveable { mutableStateOf(false) }
     val visible by remember(sheet) { derivedStateOf { sheet.hidden < 1f } }
     val drag = rememberDraggableState(sheet::dragBy)
@@ -70,7 +71,7 @@ fun PlayerHost(player: PlayerConnection, content: @Composable (Modifier, openPla
     val barHaze = rememberHazeState()
     var measuredBar by remember { mutableIntStateOf(0) }
     val seed = state.current?.fileUri?.toString()
-    val hiddenBehindPlayer by remember(sheet) { derivedStateOf { sheet.hidden == 0f } }
+    val hiddenBehindPlayer by remember(sheet) { derivedStateOf { sheet.hidden <= 0f } }
     val barHeight = with(LocalDensity.current) { (if (hasSong) measuredBar else 0).toDp() }
 
     Box(Modifier.fillMaxSize().onSizeChanged { sheet.height = it.height }) {
@@ -97,9 +98,12 @@ fun PlayerHost(player: PlayerConnection, content: @Composable (Modifier, openPla
                     MiniPlayer(
                         player = player,
                         state = state,
-                        onOpen = sheet::open,
+                        onOpen = { sheet.open() },
+                        onPlaced = { sheet.bar = it },
                         modifier = Modifier.align(Alignment.BottomCenter)
                             .onSizeChanged { measuredBar = it.height }
+                            // Gives way to the player growing out of it.
+                            .graphicsLayer { alpha = 1f - fadeAt(1f - sheet.hidden) }
                             .then(swipe),
                     )
                 }
@@ -112,7 +116,7 @@ fun PlayerHost(player: PlayerConnection, content: @Composable (Modifier, openPla
             }
             // The gesture is read by a box that stays put, while the surface inside it moves.
             Box(Modifier.fillMaxSize().then(swipe)) {
-                Surface(Modifier.fillMaxSize().graphicsLayer { translationY = sheet.hidden * size.height }) {
+                Surface(Modifier.fillMaxSize().morph(sheet)) {
                     val sheetHaze = rememberHazeState()
                     Box {
                         GlassBackdrop(

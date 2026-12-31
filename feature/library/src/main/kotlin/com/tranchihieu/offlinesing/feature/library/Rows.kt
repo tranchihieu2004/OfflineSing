@@ -23,6 +23,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -39,7 +42,14 @@ import com.tranchihieu.offlinesing.core.ui.R as UiR
 internal fun SongList(songs: List<Song>, actions: SongActions, modifier: Modifier = Modifier) {
     LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = LocalBottomBarInset.current)) {
         itemsIndexed(songs, key = { _, song -> song.id }) { index, song ->
-            SongRow(song, actions, Modifier.clickable { actions.play(songs, index) })
+            // Kept so that the player can grow out of the row that was tapped.
+            val place = remember { arrayOfNulls<LayoutCoordinates>(1) }
+            SongRow(
+                song = song,
+                actions = actions,
+                modifier = Modifier.onGloballyPositioned { place[0] = it }
+                    .clickable { actions.play(songs, index, place[0]?.boundsInRoot()) },
+            )
         }
     }
 }

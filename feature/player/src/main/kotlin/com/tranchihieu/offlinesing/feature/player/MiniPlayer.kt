@@ -30,9 +30,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -63,6 +66,7 @@ internal fun MiniPlayer(
     player: PlayerConnection,
     state: PlayerState,
     onOpen: () -> Unit,
+    onPlaced: (Rect) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val song = state.current ?: return
@@ -132,7 +136,7 @@ internal fun MiniPlayer(
     val pane = rememberGlassPane(shape)
     val jelly = rememberJelly()
     if (pane == null) {
-        Surface(modifier, tonalElevation = 3.dp) {
+        Surface(modifier.onGloballyPositioned { onPlaced(it.boundsInRoot()) }, tonalElevation = 3.dp) {
             Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
                 Box {
                     body()
@@ -148,7 +152,10 @@ internal fun MiniPlayer(
                     .padding(start = 12.dp, end = 12.dp, bottom = 8.dp)
                     .fillMaxWidth(),
             ) {
-                Box(Modifier.jelly(jelly).glass(pane).clip(shape)) { body() }
+                // Measured before the jelly moves it, so that the player returns to where the bar rests.
+                Box(Modifier.onGloballyPositioned { onPlaced(it.boundsInRoot()) }.jelly(jelly).glass(pane).clip(shape)) {
+                    body()
+                }
                 scrub?.let { ScrubTime(it.targetMs, duration, Modifier.align(Alignment.TopCenter)) }
             }
         }
