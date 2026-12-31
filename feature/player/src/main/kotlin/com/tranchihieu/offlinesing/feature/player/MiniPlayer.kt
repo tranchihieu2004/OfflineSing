@@ -2,7 +2,6 @@ package com.tranchihieu.offlinesing.feature.player
 
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -75,24 +74,23 @@ internal fun MiniPlayer(
     val latestPosition by rememberUpdatedState(position)
     val haptics = LocalHapticFeedback.current
     val scrubbing = Modifier.pointerInput(song.uid) {
-        detectDragGesturesAfterLongPress(
-            onDragStart = {
+        detectHoldAndSlide(
+            onHold = {
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                 scrub = Scrub(latestPosition, 0f, latestPosition)
             },
-            onDrag = { change, amount ->
-                change.consume()
+            onSlide = { amount, width ->
                 scrub = scrub?.let {
-                    val dragged = it.draggedPx + amount.x
-                    it.copy(draggedPx = dragged, targetMs = scrubTarget(it.fromMs, dragged, size.width, duration))
+                    val dragged = it.draggedPx + amount
+                    it.copy(draggedPx = dragged, targetMs = scrubTarget(it.fromMs, dragged, width, duration))
                 }
             },
-            onDragEnd = {
+            onRelease = {
                 // A hold without a slide leaves playback where it is.
                 scrub?.takeIf { it.draggedPx != 0f }?.let { player.seekTo(it.targetMs) }
                 scrub = null
             },
-            onDragCancel = { scrub = null },
+            onCancel = { scrub = null },
         )
     }
 

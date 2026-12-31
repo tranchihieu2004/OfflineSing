@@ -5,6 +5,7 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
@@ -14,8 +15,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
@@ -75,13 +78,14 @@ fun Modifier.jelly(jelly: Jelly?): Modifier = if (jelly == null) {
                 launch { jelly.y.animateTo(0f, wobble) }
             }
         }
+    }.offset {
+        // Moved by layout rather than by the layer, so that the glass knows where it is now.
+        IntOffset(jelly.x.value.roundToInt(), jelly.y.value.roundToInt())
     }.graphicsLayer {
         val reach = REACH.toPx()
         val acrossShare = abs(jelly.x.value) / reach
         val downShare = abs(jelly.y.value) / reach
         val sunk = 1f - PRESS_SINK * jelly.press.value
-        translationX = jelly.x.value
-        translationY = jelly.y.value
         // Longer the way it is pulled, thinner the other way.
         scaleX = sunk * (1f + STRETCH * (acrossShare - downShare / 2))
         scaleY = sunk * (1f + STRETCH * (downShare - acrossShare / 2))
