@@ -159,18 +159,16 @@ class PlayerConnection @Inject internal constructor(
 
     fun toggleShuffle() = withController { player ->
         val enable = !state.value.shuffle
-        scope.launch {
-            if (enable) shuffle(player) else unshuffle(player)
-        }
+        // Updated at once, so that a second tap cannot act on the old value.
+        mutableState.update { it.copy(shuffle = enable) }
+        if (enable) shuffle(player) else scope.launch { unshuffle(player) }
     }
 
-    private suspend fun shuffle(player: MediaController) {
+    private fun shuffle(player: MediaController) {
         val items = player.items()
-        val current = player.currentMediaItemIndex
-        store.setShuffle(true, items.map { it.uid })
-        if (items.isEmpty()) return
-        val rest = shuffledFrom(items, current, Random).drop(1)
-        player.rearrange(before = emptyList(), after = rest)
+        val rest = shuffledFrom(items, player.currentMediaItemIndex, Random).drop(1)
+        if (items.isNotEmpty()) player.rearrange(before = emptyList(), after = rest)
+        scope.launch { store.setShuffle(true, items.map { it.uid }) }
     }
 
     private suspend fun unshuffle(player: MediaController) {
