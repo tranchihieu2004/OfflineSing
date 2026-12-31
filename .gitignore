@@ -1,0 +1,17 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+.idea/
+*.iml
+.cxx/
+captures/
+
+# Signing material must never be committed
+*.jks
+*.keystore
+keystore.properties
+
+# Test media and downloaded models
+testdata/private/
+models/

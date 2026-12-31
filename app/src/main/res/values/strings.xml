@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">OfflineSing</string>
+    <string name="info_model">Device</string>
+    <string name="info_android">Android version</string>
+    <string name="info_chip">Chip</string>
+    <string name="info_abi">Supported ABIs</string>
+    <string name="info_ram">RAM</string>
+    <string name="info_cores">CPU cores</string>
+</resources>
