@@ -9,8 +9,10 @@ import com.tranchihieu.offlinesing.core.data.library.artistsOf
 import com.tranchihieu.offlinesing.core.data.library.foldersOf
 import com.tranchihieu.offlinesing.core.data.library.genresOf
 import com.tranchihieu.offlinesing.core.data.model.Song
+import com.tranchihieu.offlinesing.core.data.settings.AppearanceStore
 import com.tranchihieu.offlinesing.core.data.settings.LibrarySettings
 import com.tranchihieu.offlinesing.core.data.settings.LibrarySettingsStore
+import com.tranchihieu.offlinesing.core.data.settings.ThemeMode
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
@@ -54,6 +56,7 @@ data class LibraryUiState(
 data class FolderOption(val key: String, val path: String, val songCount: Int, val excluded: Boolean)
 
 data class SettingsUiState(
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val minDurationSec: Int = LibrarySettings.DEFAULT_MIN_DURATION_SEC,
     val folders: List<FolderOption> = emptyList(),
 )
@@ -62,6 +65,7 @@ data class SettingsUiState(
 class LibraryViewModel @Inject constructor(
     private val repository: LibraryRepository,
     private val settingsStore: LibrarySettingsStore,
+    private val appearanceStore: AppearanceStore,
 ) : ViewModel() {
 
     private val syncedOnce = MutableStateFlow(false)
@@ -86,8 +90,13 @@ class LibraryViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), LibraryUiState())
 
     val settings: StateFlow<SettingsUiState> =
-        combine(repository.allSongs.map(::foldersOf), settingsStore.settings) { folders, settings ->
+        combine(
+            repository.allSongs.map(::foldersOf),
+            settingsStore.settings,
+            appearanceStore.themeMode,
+        ) { folders, settings, themeMode ->
             SettingsUiState(
+                themeMode = themeMode,
                 minDurationSec = settings.minDurationSec,
                 folders = folders.map { folder ->
                     FolderOption(
@@ -112,6 +121,10 @@ class LibraryViewModel @Inject constructor(
 
     fun rescan() {
         viewModelScope.launch { repository.sync() }
+    }
+
+    fun setThemeMode(mode: ThemeMode) {
+        viewModelScope.launch { appearanceStore.setThemeMode(mode) }
     }
 
     fun setMinDuration(seconds: Int) {

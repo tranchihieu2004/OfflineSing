@@ -16,6 +16,11 @@
     </plurals>
 
     <string name="settings_title">Cài đặt</string>
+    <string name="settings_theme">Giao diện</string>
+    <string name="theme_system">Theo hệ thống</string>
+    <string name="theme_light">Sáng</string>
+    <string name="theme_dark">Tối</string>
+    <string name="theme_gray">Xám</string>
     <string name="settings_min_duration">Ẩn file ngắn hơn</string>
     <string name="seconds_short">%d giây</string>
     <string name="settings_folders">Thư mục hiển thị trong thư viện</string>

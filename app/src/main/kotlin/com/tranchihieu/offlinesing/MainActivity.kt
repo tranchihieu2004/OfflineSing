@@ -1,43 +1,46 @@
 package com.tranchihieu.offlinesing
 
-import android.os.Build
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
-import androidx.compose.material3.lightColorScheme
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.tranchihieu.offlinesing.core.ui.OfflineSingTheme
+import com.tranchihieu.offlinesing.core.ui.isDark
 import dagger.hilt.android.AndroidEntryPoint
+
+// The scrims Android itself puts behind a three button navigation bar.
+private val LIGHT_SCRIM = Color.argb(0xE6, 0xFF, 0xFF, 0xFF)
+private val DARK_SCRIM = Color.argb(0x80, 0x1B, 0x1B, 0x1B)
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+
+    private val appearance: AppearanceViewModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            OfflineSingTheme {
+            val saved by appearance.themeMode.collectAsStateWithLifecycle()
+            val mode = saved ?: return@setContent
+            val dark = mode.isDark(isSystemInDarkTheme())
+            // The icons of the system bars follow the app's theme, which may differ from the system's.
+            LaunchedEffect(dark) {
+                enableEdgeToEdge(
+                    statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark },
+                    navigationBarStyle = SystemBarStyle.auto(LIGHT_SCRIM, DARK_SCRIM) { dark },
+                )
+            }
+            OfflineSingTheme(mode) {
                 OfflineSingApp()
             }
         }
     }
-}
-
-@Composable
-private fun OfflineSingTheme(content: @Composable () -> Unit) {
-    val context = LocalContext.current
-    val dark = isSystemInDarkTheme()
-    val colors = when {
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
-            if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-
-        dark -> darkColorScheme()
-        else -> lightColorScheme()
-    }
-    MaterialTheme(colorScheme = colors, content = content)
 }

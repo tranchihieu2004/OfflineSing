@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import com.tranchihieu.offlinesing.core.data.db.SongDao
 import com.tranchihieu.offlinesing.core.data.db.SongDatabase
+import com.tranchihieu.offlinesing.core.data.settings.AppearanceStore
 import com.tranchihieu.offlinesing.core.data.settings.DataStoreSettingsStore
 import com.tranchihieu.offlinesing.core.data.settings.LibrarySettingsStore
 import com.tranchihieu.offlinesing.core.data.source.MediaSource
@@ -25,6 +26,9 @@ internal abstract class DataBindings {
     @Binds
     @Singleton
     abstract fun settingsStore(impl: DataStoreSettingsStore): LibrarySettingsStore
+
+    @Binds
+    abstract fun appearanceStore(impl: DataStoreSettingsStore): AppearanceStore
 }
 
 @Module

@@ -47,6 +47,7 @@ fun NavGraphBuilder.libraryGraph(
         val settings by viewModel.settings.collectAsStateWithLifecycle()
         SettingsScreen(
             state = settings,
+            onThemeMode = viewModel::setThemeMode,
             onMinDuration = viewModel::setMinDuration,
             onFolderExcluded = viewModel::setFolderExcluded,
             onRescan = viewModel::rescan,

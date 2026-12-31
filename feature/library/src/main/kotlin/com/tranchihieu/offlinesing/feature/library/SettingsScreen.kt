@@ -24,6 +24,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import com.tranchihieu.offlinesing.core.data.settings.ThemeMode
 
 private val MIN_DURATION_CHOICES = listOf(0, 15, 30, 60)
 private const val BYTES_PER_GIB = 1024.0 * 1024.0 * 1024.0
@@ -31,6 +32,7 @@ private const val BYTES_PER_GIB = 1024.0 * 1024.0 * 1024.0
 @Composable
 internal fun SettingsScreen(
     state: SettingsUiState,
+    onThemeMode: (ThemeMode) -> Unit,
     onMinDuration: (Int) -> Unit,
     onFolderExcluded: (String, Boolean) -> Unit,
     onRescan: () -> Unit,
@@ -41,6 +43,22 @@ internal fun SettingsScreen(
 
     Scaffold(topBar = { BackTopBar(stringResource(R.string.settings_title), onBack) }) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding)) {
+            item { SectionTitle(stringResource(R.string.settings_theme)) }
+            item {
+                FlowRow(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    ThemeMode.entries.forEach { mode ->
+                        FilterChip(
+                            selected = state.themeMode == mode,
+                            onClick = { onThemeMode(mode) },
+                            label = { Text(stringResource(mode.label)) },
+                        )
+                    }
+                }
+            }
+
             item { SectionTitle(stringResource(R.string.settings_min_duration)) }
             item {
                 // Chips move to the next line as a whole instead of squeezing their labels.
@@ -89,6 +107,14 @@ internal fun SettingsScreen(
         }
     }
 }
+
+private val ThemeMode.label: Int
+    get() = when (this) {
+        ThemeMode.SYSTEM -> R.string.theme_system
+        ThemeMode.LIGHT -> R.string.theme_light
+        ThemeMode.DARK -> R.string.theme_dark
+        ThemeMode.GRAY -> R.string.theme_gray
+    }
 
 @Composable
 private fun SectionTitle(text: String) {
