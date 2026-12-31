@@ -17,6 +17,7 @@ Dự án đang được phát triển. Thư viện nhạc và phần phát nhạ
 - Nhấn giữ thanh phát rồi vuốt ngang để tua ngay trong thư viện
 - Hàng đợi: phát tiếp theo, thêm vào cuối, nhấn giữ để sắp xếp, xoá, trộn bài; lặp một bài hoặc cả hàng đợi
 - Nhớ hàng đợi và vị trí đang nghe khi mở lại
+- Hẹn giờ tắt: sau 10 đến 90 phút, hoặc khi hết bài đang phát
 - Chọn giao diện: theo hệ thống, sáng, tối, xám hoặc liquid glass (khúc xạ nền cần Android 13 trở lên)
 - Giao diện liquid glass có nền màu lấy từ ảnh bìa trôi chậm khi phát nhạc, và các tấm kính co giãn theo ngón tay
 - Giao diện tiếng Việt và tiếng Anh

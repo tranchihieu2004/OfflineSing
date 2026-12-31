@@ -21,6 +21,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -39,6 +40,9 @@ class PlaybackService : MediaSessionService() {
 
     @Inject
     internal lateinit var store: PlaybackStore
+
+    @Inject
+    lateinit var sleepTimer: SleepTimer
 
     private val scope = MainScope()
     private var session: MediaSession? = null
@@ -78,12 +82,24 @@ class PlaybackService : MediaSessionService() {
                 if (player.isPlaying) save(player)
             }
         }
+        scope.launch {
+            sleepTimer.setting.collectLatest { setting ->
+                player.pauseAtEndOfMediaItems = setting == SleepSetting.EndOfSong
+                if (setting is SleepSetting.At) {
+                    sleepTimer.awaitMoment(setting.atMs)
+                    player.pause()
+                    sleepTimer.cancel()
+                }
+            }
+        }
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
 
     override fun onDestroy() {
         scope.cancel()
+        // The timer outlives the service, and would otherwise still show on the next start.
+        sleepTimer.cancel()
         session?.run {
             save(player)
             player.release()
@@ -164,6 +180,17 @@ class PlaybackService : MediaSessionService() {
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             if (isPlaying) failuresInARow = 0
+        }
+
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) sleepTimer.cancel()
+        }
+
+        override fun onPlaybackStateChanged(playbackState: Int) {
+            // The last song of the queue ends without the pause that other songs get.
+            if (playbackState == Player.STATE_ENDED && sleepTimer.setting.value == SleepSetting.EndOfSong) {
+                sleepTimer.cancel()
+            }
         }
 
         /** A file that was deleted or cannot be decoded is skipped instead of stopping playback. */

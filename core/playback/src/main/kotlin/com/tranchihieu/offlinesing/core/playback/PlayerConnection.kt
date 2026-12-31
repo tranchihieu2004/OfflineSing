@@ -29,6 +29,7 @@ import kotlinx.coroutines.launch
 class PlayerConnection @Inject internal constructor(
     @param:ApplicationContext private val context: Context,
     private val store: PlaybackStore,
+    val sleepTimer: SleepTimer,
 ) {
     private val scope = MainScope()
     private val mutableState = MutableStateFlow(PlayerState())

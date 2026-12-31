@@ -71,6 +71,7 @@ internal fun NowPlayingScreen(
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
                 title = { Text(stringResource(R.string.now_playing)) },
                 navigationIcon = { IconAction(R.drawable.ic_collapse, R.string.close_now_playing, onBack) },
+                actions = { SleepTimerButton(player.sleepTimer) },
             )
         },
     ) { padding ->
