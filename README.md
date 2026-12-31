@@ -16,6 +16,7 @@ Dự án đang được phát triển. Thư viện nhạc và phần phát nhạ
 - Vuốt thanh phát lên để mở màn hình đang phát, vuốt xuống để quay lại danh sách
 - Hàng đợi: phát tiếp theo, thêm vào cuối, nhấn giữ để sắp xếp, xoá, trộn bài; lặp một bài hoặc cả hàng đợi
 - Nhớ hàng đợi và vị trí đang nghe khi mở lại
+- Chọn giao diện: theo hệ thống, sáng, tối, xám hoặc liquid glass (khúc xạ nền cần Android 13 trở lên)
 - Giao diện tiếng Việt và tiếng Anh
 
 ## Lộ trình
