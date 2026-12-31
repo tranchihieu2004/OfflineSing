@@ -76,7 +76,8 @@ internal fun NowPlayingScreen(
         val turntable = @Composable { modifier: Modifier ->
             Turntable(song.artwork, state.isPlaying, shown / duration, modifier)
         }
-        BoxWithConstraints(Modifier.fillMaxSize().padding(padding).padding(24.dp)) {
+        // Little vertical padding, because a phone held sideways is short.
+        BoxWithConstraints(Modifier.fillMaxSize().padding(padding).padding(horizontal = 24.dp, vertical = 8.dp)) {
             // Landscape phones and tablets have the record beside the controls.
             if (maxWidth > maxHeight) {
                 Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
@@ -89,7 +90,10 @@ internal fun NowPlayingScreen(
                     }
                 }
             } else {
-                Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(
+                    modifier = Modifier.fillMaxSize().padding(vertical = 16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
                     Column(
                         modifier = Modifier.weight(1f).fillMaxWidth(),
                         verticalArrangement = Arrangement.Center,
