@@ -4,15 +4,13 @@
     <string name="pause">Tạm dừng</string>
     <string name="next_song">Bài tiếp theo</string>
     <string name="previous_song">Bài trước</string>
-    <string name="shuffle_on">Đang trộn bài</string>
-    <string name="shuffle_off">Không trộn bài</string>
+    <string name="shuffle">Trộn bài</string>
     <string name="repeat_off">Không lặp lại</string>
     <string name="repeat_all">Lặp cả hàng đợi</string>
     <string name="repeat_one">Lặp một bài</string>
     <string name="queue">Hàng đợi</string>
     <string name="queue_empty">Hàng đợi đang trống</string>
     <string name="remove_from_queue">Xoá khỏi hàng đợi</string>
-    <string name="reorder">Kéo để sắp xếp</string>
     <string name="now_playing">Đang phát</string>
     <string name="close_now_playing">Đóng</string>
 </resources>

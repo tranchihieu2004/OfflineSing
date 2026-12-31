@@ -4,15 +4,13 @@
     <string name="pause">Pause</string>
     <string name="next_song">Next</string>
     <string name="previous_song">Previous</string>
-    <string name="shuffle_on">Shuffle is on</string>
-    <string name="shuffle_off">Shuffle is off</string>
+    <string name="shuffle">Shuffle</string>
     <string name="repeat_off">Repeat is off</string>
     <string name="repeat_all">Repeating the queue</string>
     <string name="repeat_one">Repeating this song</string>
     <string name="queue">Queue</string>
     <string name="queue_empty">The queue is empty</string>
     <string name="remove_from_queue">Remove from queue</string>
-    <string name="reorder">Drag to reorder</string>
     <string name="now_playing">Now playing</string>
     <string name="close_now_playing">Close</string>
 </resources>

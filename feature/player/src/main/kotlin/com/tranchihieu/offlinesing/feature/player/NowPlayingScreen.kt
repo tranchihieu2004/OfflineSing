@@ -56,7 +56,6 @@ internal fun NowPlayingScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.now_playing)) },
                 navigationIcon = { IconAction(R.drawable.ic_collapse, R.string.close_now_playing, onBack) },
-                actions = { IconAction(R.drawable.ic_queue, R.string.queue, onOpenQueue) },
             )
         },
     ) { padding ->
@@ -70,7 +69,7 @@ internal fun NowPlayingScreen(
                         modifier = Modifier.weight(1f).fillMaxSize().verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.Center,
                     ) {
-                        Controls(song, state, player)
+                        Controls(song, state, player, onOpenQueue)
                     }
                 }
             } else {
@@ -83,7 +82,7 @@ internal fun NowPlayingScreen(
                         Artwork(song.artwork, Modifier.widthIn(max = 480.dp).aspectRatio(1f))
                     }
                     Spacer(Modifier.size(16.dp))
-                    Controls(song, state, player)
+                    Controls(song, state, player, onOpenQueue)
                 }
             }
         }
@@ -91,7 +90,12 @@ internal fun NowPlayingScreen(
 }
 
 @Composable
-private fun Controls(song: QueueItem, state: PlayerState, player: PlayerConnection) {
+private fun Controls(
+    song: QueueItem,
+    state: PlayerState,
+    player: PlayerConnection,
+    onOpenQueue: () -> Unit,
+) {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             text = song.title,
@@ -109,7 +113,7 @@ private fun Controls(song: QueueItem, state: PlayerState, player: PlayerConnecti
             overflow = TextOverflow.Ellipsis,
         )
         SeekBar(song, state, player)
-        Transport(state, player)
+        Transport(state, player, onOpenQueue)
     }
 }
 
@@ -138,18 +142,13 @@ private fun SeekBar(song: QueueItem, state: PlayerState, player: PlayerConnectio
 }
 
 @Composable
-private fun Transport(state: PlayerState, player: PlayerConnection) {
+private fun Transport(state: PlayerState, player: PlayerConnection, onOpenQueue: () -> Unit) {
     Row(
         modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Toggle(
-            icon = R.drawable.ic_shuffle,
-            label = if (state.shuffle) R.string.shuffle_on else R.string.shuffle_off,
-            active = state.shuffle,
-            onClick = player::toggleShuffle,
-        )
+        IconAction(R.drawable.ic_queue, R.string.queue, onOpenQueue)
         IconAction(R.drawable.ic_skip_previous, R.string.previous_song, player::previous)
         FilledIconButton(onClick = player::togglePlay, modifier = Modifier.size(72.dp)) {
             PlayPauseIcon(state.showPause, Modifier.size(36.dp))
