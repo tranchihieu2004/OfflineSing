@@ -138,10 +138,11 @@ private fun QueueRow(
     ListItem(
         modifier = Modifier.shadow(elevation).clickable(onClick = onClick).then(modifier),
         colors = ListItemDefaults.colors(
-            containerColor = if (current) {
-                MaterialTheme.colorScheme.secondaryContainer
-            } else {
-                MaterialTheme.colorScheme.surface
+            containerColor = when {
+                current -> MaterialTheme.colorScheme.secondaryContainer
+                // A lifted row must hide the ones it passes over.
+                elevation > 0.dp -> MaterialTheme.colorScheme.surfaceContainerHigh
+                else -> MaterialTheme.colorScheme.surface
             },
         ),
         leadingContent = { Artwork(item.artwork, Modifier.size(48.dp)) },

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
@@ -40,6 +41,8 @@ import com.tranchihieu.offlinesing.core.playback.PlayerState
 import com.tranchihieu.offlinesing.core.playback.QueueItem
 import com.tranchihieu.offlinesing.core.playback.RepeatMode
 import com.tranchihieu.offlinesing.core.ui.formatDuration
+import com.tranchihieu.offlinesing.core.ui.glass
+import com.tranchihieu.offlinesing.core.ui.rememberGlassPane
 import com.tranchihieu.offlinesing.core.ui.R as UiR
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -117,7 +120,10 @@ private fun Controls(
     seek: SeekBarState,
     onOpenQueue: () -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+    // In the liquid glass theme the controls sit on one pane.
+    val pane = rememberGlassPane(RoundedCornerShape(32.dp))
+    val inset = if (pane != null) 16.dp else 0.dp
+    Column(Modifier.fillMaxWidth().glass(pane).padding(inset), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             text = song.title,
             style = MaterialTheme.typography.titleLarge,

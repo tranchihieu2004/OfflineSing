@@ -22,6 +22,7 @@
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
     <string name="theme_gray">Gray</string>
+    <string name="theme_glass">Liquid Glass</string>
     <string name="settings_min_duration">Hide files shorter than</string>
     <string name="seconds_short">%d s</string>
     <string name="settings_folders">Folders shown in the library</string>

@@ -2,6 +2,7 @@ package com.tranchihieu.offlinesing.core.ui
 
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -9,6 +10,7 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import com.tranchihieu.offlinesing.core.data.settings.ThemeMode
@@ -17,14 +19,25 @@ import com.tranchihieu.offlinesing.core.data.settings.ThemeMode
 fun ThemeMode.isDark(systemDark: Boolean): Boolean = when (this) {
     ThemeMode.LIGHT -> false
     ThemeMode.DARK, ThemeMode.GRAY -> true
-    ThemeMode.SYSTEM -> systemDark
+    ThemeMode.SYSTEM, ThemeMode.GLASS -> systemDark
 }
 
 @Composable
 fun OfflineSingTheme(mode: ThemeMode, content: @Composable () -> Unit) {
     val dark = mode.isDark(isSystemInDarkTheme())
-    val colors = if (mode == ThemeMode.GRAY) GrayColors else deviceColors(dark)
-    MaterialTheme(colorScheme = colors, content = content)
+    val opaque = if (mode == ThemeMode.GRAY) GrayColors else deviceColors(dark)
+    val glass = mode == ThemeMode.GLASS
+    // Clear backgrounds let the backdrop show through; menus keep their solid containers.
+    val colors = if (glass) opaque.copy(background = Color.Transparent, surface = Color.Transparent) else opaque
+    MaterialTheme(colorScheme = colors) {
+        CompositionLocalProvider(LocalGlassBase provides opaque.surface.takeIf { glass }) {
+            Box {
+                // Behind screens that bring no backdrop of their own.
+                GlassBackdrop(art = null)
+                content()
+            }
+        }
+    }
 }
 
 /** The colours Android derives from the wallpaper where it can, and the Material ones before that. */

@@ -30,6 +30,8 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.material3)
     api(libs.coil.compose)
+    api(libs.haze)
+    implementation(libs.haze.glass)
 
     testImplementation(libs.junit)
 }

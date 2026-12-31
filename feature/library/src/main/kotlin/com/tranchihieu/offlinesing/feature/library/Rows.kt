@@ -2,6 +2,7 @@ package com.tranchihieu.offlinesing.feature.library
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -28,6 +29,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.tranchihieu.offlinesing.core.data.model.Song
 import com.tranchihieu.offlinesing.core.ui.Artwork
+import com.tranchihieu.offlinesing.core.ui.LocalBottomBarInset
 import com.tranchihieu.offlinesing.core.ui.artwork
 import com.tranchihieu.offlinesing.core.ui.formatDuration
 import com.tranchihieu.offlinesing.core.ui.R as UiR
@@ -35,7 +37,7 @@ import com.tranchihieu.offlinesing.core.ui.R as UiR
 /** Tapping a song plays this list from that song on. */
 @Composable
 internal fun SongList(songs: List<Song>, actions: SongActions, modifier: Modifier = Modifier) {
-    LazyColumn(modifier.fillMaxSize()) {
+    LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = LocalBottomBarInset.current)) {
         itemsIndexed(songs, key = { _, song -> song.id }) { index, song ->
             SongRow(song, actions, Modifier.clickable { actions.play(songs, index) })
         }

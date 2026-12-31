@@ -4,6 +4,7 @@ import android.app.ActivityManager
 import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -25,6 +26,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.tranchihieu.offlinesing.core.data.settings.ThemeMode
+import com.tranchihieu.offlinesing.core.ui.LocalBottomBarInset
 
 private val MIN_DURATION_CHOICES = listOf(0, 15, 30, 60)
 private const val BYTES_PER_GIB = 1024.0 * 1024.0 * 1024.0
@@ -42,7 +44,10 @@ internal fun SettingsScreen(
     val device = rememberDeviceInfo()
 
     Scaffold(topBar = { BackTopBar(stringResource(R.string.settings_title), onBack) }) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding)) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(padding),
+            contentPadding = PaddingValues(bottom = LocalBottomBarInset.current),
+        ) {
             item { SectionTitle(stringResource(R.string.settings_theme)) }
             item {
                 FlowRow(
@@ -114,6 +119,7 @@ private val ThemeMode.label: Int
         ThemeMode.LIGHT -> R.string.theme_light
         ThemeMode.DARK -> R.string.theme_dark
         ThemeMode.GRAY -> R.string.theme_gray
+        ThemeMode.GLASS -> R.string.theme_glass
     }
 
 @Composable

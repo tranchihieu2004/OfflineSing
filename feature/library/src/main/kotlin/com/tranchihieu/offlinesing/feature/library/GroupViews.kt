@@ -24,6 +24,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.tranchihieu.offlinesing.core.data.library.SongGroup
 import com.tranchihieu.offlinesing.core.ui.Artwork
+import com.tranchihieu.offlinesing.core.ui.LocalBottomBarInset
 import com.tranchihieu.offlinesing.core.ui.artwork
 import com.tranchihieu.offlinesing.core.ui.R as UiR
 
@@ -48,7 +49,7 @@ internal fun AlbumGrid(albums: List<SongGroup>, onOpen: (SongGroup) -> Unit) {
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 150.dp),
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + LocalBottomBarInset.current),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
@@ -77,7 +78,7 @@ internal fun AlbumGrid(albums: List<SongGroup>, onOpen: (SongGroup) -> Unit) {
 
 @Composable
 internal fun GroupList(groups: List<SongGroup>, type: GroupType, onOpen: (SongGroup) -> Unit) {
-    LazyColumn(Modifier.fillMaxSize()) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = LocalBottomBarInset.current)) {
         items(groups, key = { it.key }) { group ->
             val details = if (type == GroupType.FOLDER && group.subtitle.isNotEmpty()) {
                 "${songCount(group)} • ${group.subtitle}"

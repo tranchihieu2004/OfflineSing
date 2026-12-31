@@ -3,7 +3,7 @@ package com.tranchihieu.offlinesing.core.data.settings
 import kotlinx.coroutines.flow.Flow
 
 enum class ThemeMode {
-    SYSTEM, LIGHT, DARK, GRAY;
+    SYSTEM, LIGHT, DARK, GRAY, GLASS;
 
     companion object {
         /** The mode saved as [name], or [SYSTEM] when nothing usable was saved. */
