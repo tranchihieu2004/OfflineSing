@@ -22,6 +22,7 @@ import coil3.compose.AsyncImage
 import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.glass.GlassStyle
+import dev.chrisbanes.haze.glass.OpticalSizeValue
 import dev.chrisbanes.haze.glass.hazeGlass
 
 /** The solid colour under the backdrop of the liquid glass theme, or null in every other theme. */
@@ -84,6 +85,8 @@ fun rememberGlassPane(shape: RoundedCornerShape): GlassPane? {
     return remember(state, shape, base) {
         val style = GlassStyle.regular.then {
             shape(shape)
+            // Small panes would otherwise keep part of the backdrop sharp, under their own text.
+            optics { copy(depth = OpticalSizeValue.Fixed(1f)) }
             tint(base.copy(alpha = PANEL_TINT))
         }
         GlassPane(state, style)
