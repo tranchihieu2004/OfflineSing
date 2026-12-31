@@ -1,6 +1,7 @@
 package com.tranchihieu.offlinesing.feature.player
 
 import kotlin.math.abs
+import kotlin.math.hypot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -37,5 +38,14 @@ class ToneArmTest {
         assertEquals(down.x, down.shadowX, 0f)
         assertEquals(down.y, down.shadowY, 0f)
         assertTrue(abs(up.shadowX - up.x) > 0.05f)
+    }
+
+    @Test
+    fun theShadowOfTheRaisedNeedleFallsOnTheRecord() {
+        for (progress in listOf(0f, 0.5f, 1f)) {
+            val tip = armPoint(ARM_LENGTH, armDegrees(progress), lift = 1f)
+
+            assertTrue(hypot(tip.shadowX - RECORD_X, tip.shadowY - RECORD_Y) < RECORD_RADIUS)
+        }
     }
 }

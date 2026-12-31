@@ -19,7 +19,7 @@ import kotlin.math.sin
 private const val TIP_HEIGHT = 0.11f
 
 private const val SCREEN_RISE = 0.75f
-private const val SHADOW_X = 0.75f
+private const val SHADOW_X = -0.70f
 private const val SHADOW_Y = 0.45f
 private const val PERSPECTIVE = 3.5f
 
