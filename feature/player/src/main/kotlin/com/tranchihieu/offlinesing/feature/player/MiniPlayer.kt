@@ -26,11 +26,16 @@ import com.tranchihieu.offlinesing.core.ui.R as UiR
 
 /** The bar at the bottom of the library that shows what is playing. */
 @Composable
-fun MiniPlayer(player: PlayerConnection, state: PlayerState, onOpen: () -> Unit) {
+internal fun MiniPlayer(
+    player: PlayerConnection,
+    state: PlayerState,
+    onOpen: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val song = state.current ?: return
     val position = rememberPosition(player, state)
 
-    Surface(tonalElevation = 3.dp) {
+    Surface(modifier, tonalElevation = 3.dp) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
             LinearProgressIndicator(
                 progress = { if (song.durationMs > 0) position.toFloat() / song.durationMs else 0f },

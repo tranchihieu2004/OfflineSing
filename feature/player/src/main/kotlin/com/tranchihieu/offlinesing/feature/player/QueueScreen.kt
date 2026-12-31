@@ -112,7 +112,7 @@ internal fun QueueScreen(state: PlayerState, player: PlayerConnection, onBack: (
                         item = item,
                         elevation = elevation,
                         // Holding a row picks it up. It follows the click so that it sees touches first.
-                        dragModifier = Modifier.longPressDraggableHandle(
+                        modifier = Modifier.longPressDraggableHandle(
                             onDragStarted = { haptics.performHapticFeedback(HapticFeedbackType.LongPress) },
                             onDragStopped = { drop(item.uid) },
                         ),
@@ -131,12 +131,12 @@ private fun QueueRow(
     item: QueueItem,
     current: Boolean,
     elevation: Dp,
-    dragModifier: Modifier,
     onClick: () -> Unit,
     onRemove: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     ListItem(
-        modifier = Modifier.shadow(elevation).clickable(onClick = onClick).then(dragModifier),
+        modifier = Modifier.shadow(elevation).clickable(onClick = onClick).then(modifier),
         colors = ListItemDefaults.colors(
             containerColor = if (current) {
                 MaterialTheme.colorScheme.secondaryContainer
