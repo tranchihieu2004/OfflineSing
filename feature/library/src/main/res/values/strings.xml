@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_title">Library</string>
+    <string name="tab_songs">Songs</string>
+    <string name="tab_albums">Albums</string>
+    <string name="tab_artists">Artists</string>
+    <string name="tab_genres">Genres</string>
+    <string name="tab_folders">Folders</string>
+    <string name="library_empty">No music found on this device</string>
+    <string name="unknown_artist">Unknown artist</string>
+    <string name="unknown_album">Unknown album</string>
+    <string name="unknown_genre">Unknown genre</string>
+    <string name="root_folder">Root folder</string>
+    <plurals name="song_count">
+        <item quantity="one">%d song</item>
+        <item quantity="other">%d songs</item>
+    </plurals>
+
+    <string name="back">Back</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_min_duration">Hide files shorter than</string>
+    <string name="seconds_short">%d s</string>
+    <string name="settings_folders">Folders shown in the library</string>
+    <string name="settings_rescan">Rescan library</string>
+    <string name="settings_device">Device information</string>
+
+    <string name="permission_explanation">OfflineSing needs access to the audio files on this device to build your music library.</string>
+    <string name="permission_grant">Allow access</string>
+    <string name="permission_open_settings">Open app settings</string>
+
+    <string name="info_model">Device</string>
+    <string name="info_android">Android version</string>
+    <string name="info_chip">Chip</string>
+    <string name="info_abi">Supported ABIs</string>
+    <string name="info_ram">RAM</string>
+    <string name="info_cores">CPU cores</string>
+</resources>

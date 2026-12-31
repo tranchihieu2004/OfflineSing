@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="info_model">Thiết bị</string>
-    <string name="info_android">Phiên bản Android</string>
-    <string name="info_chip">Chip</string>
-    <string name="info_abi">ABI hỗ trợ</string>
-    <string name="info_ram">RAM</string>
-    <string name="info_cores">Số nhân CPU</string>
-</resources>

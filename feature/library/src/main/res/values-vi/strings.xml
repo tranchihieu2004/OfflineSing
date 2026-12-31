@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_title">Thư viện</string>
+    <string name="tab_songs">Bài hát</string>
+    <string name="tab_albums">Album</string>
+    <string name="tab_artists">Nghệ sĩ</string>
+    <string name="tab_genres">Thể loại</string>
+    <string name="tab_folders">Thư mục</string>
+    <string name="library_empty">Không tìm thấy nhạc trên thiết bị</string>
+    <string name="unknown_artist">Nghệ sĩ không xác định</string>
+    <string name="unknown_album">Album không xác định</string>
+    <string name="unknown_genre">Thể loại không xác định</string>
+    <string name="root_folder">Thư mục gốc</string>
+    <plurals name="song_count">
+        <item quantity="other">%d bài hát</item>
+    </plurals>
+
+    <string name="back">Quay lại</string>
+    <string name="settings_title">Cài đặt</string>
+    <string name="settings_min_duration">Ẩn file ngắn hơn</string>
+    <string name="seconds_short">%d giây</string>
+    <string name="settings_folders">Thư mục hiển thị trong thư viện</string>
+    <string name="settings_rescan">Quét lại thư viện</string>
+    <string name="settings_device">Thông tin thiết bị</string>
+
+    <string name="permission_explanation">OfflineSing cần quyền đọc file âm thanh trên máy để tạo thư viện nhạc.</string>
+    <string name="permission_grant">Cấp quyền</string>
+    <string name="permission_open_settings">Mở cài đặt ứng dụng</string>
+
+    <string name="info_model">Thiết bị</string>
+    <string name="info_android">Phiên bản Android</string>
+    <string name="info_chip">Chip</string>
+    <string name="info_abi">ABI hỗ trợ</string>
+    <string name="info_ram">RAM</string>
+    <string name="info_cores">Số nhân CPU</string>
+</resources>

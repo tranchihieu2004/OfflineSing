@@ -4,15 +4,20 @@
 
 ## Trạng thái
 
-Dự án đang ở giai đoạn đầu. Hiện có khung ứng dụng và một màn hình hiển thị thông tin phần cứng của thiết bị (chip, ABI, RAM, phiên bản Android).
+Dự án đang được phát triển. Phần thư viện nhạc đã hoạt động; ứng dụng chưa phát được nhạc.
 
-Các tính năng trong phần Lộ trình chưa được cài đặt.
+Đã có:
+
+- Quét file nhạc trên máy bằng MediaStore, tự cập nhật khi file thay đổi
+- Duyệt theo bài hát, album, nghệ sĩ, thể loại và thư mục, kèm ảnh bìa
+- Ẩn file ngắn và ẩn thư mục không muốn hiển thị
+- Giao diện tiếng Việt và tiếng Anh
 
 ## Lộ trình
 
 **Phiên bản 1.0: trình phát nhạc**
 
-- [ ] Quét thư viện nhạc trên máy: bài hát, album, nghệ sĩ, thể loại, thư mục
+- [x] Quét thư viện nhạc trên máy: bài hát, album, nghệ sĩ, thể loại, thư mục
 - [ ] Phát nền, điều khiển trên thông báo, màn hình khoá và tai nghe
 - [ ] Hàng đợi, trộn bài, lặp lại, phát liền mạch (gapless)
 - [ ] Playlist, yêu thích, lịch sử nghe
@@ -27,8 +32,9 @@ Các tính năng trong phần Lộ trình chưa được cài đặt.
 
 ## Công nghệ
 
-- Kotlin, Jetpack Compose, Material 3
-- Gradle 9.9.4, Android Gradle Plugin 9.5.3, Kotlin 2.5.0
+- Kotlin, Coroutines, Jetpack Compose, Material 3, Navigation Compose
+- Room, DataStore, Hilt, Coil
+- Gradle 9.9.4, Android Gradle Plugin 9.5.3, Kotlin 2.4.21
 
 ## Yêu cầu
 
@@ -59,12 +65,20 @@ File APK nằm ở `app/build/outputs/apk/debug/app-debug.apk`.
 ./gradlew :app:installDebug
 ```
 
+## Kiểm thử
+
+```bash
+./gradlew testDebugUnitTest lintDebug
+```
+
 ## Cấu trúc thư mục
 
 ```
-app/       mã nguồn ứng dụng Android
-gradle/    version catalog và Gradle wrapper
-scripts/   thiết lập biến môi trường cho dòng lệnh
+app/                điểm khởi chạy và theme
+core/data/          quét MediaStore, cơ sở dữ liệu, cài đặt
+feature/library/    màn hình thư viện và cài đặt
+gradle/             version catalog và Gradle wrapper
+scripts/            thiết lập biến môi trường cho dòng lệnh
 ```
 
 ## Tác giả
