@@ -26,3 +26,7 @@ internal fun insertedAfter(originalOrder: List<Long>, anchor: Long?, id: Long): 
     if (index < 0) return originalOrder + id
     return originalOrder.subList(0, index + 1) + id + originalOrder.subList(index + 1, originalOrder.size)
 }
+
+/** Positions of queued songs that are no longer in [library], last first so they can be removed in turn. */
+internal fun positionsToDrop(queuedSongIds: List<Long>, library: Set<Long>): List<Int> =
+    queuedSongIds.indices.filter { queuedSongIds[it] !in library }.reversed()

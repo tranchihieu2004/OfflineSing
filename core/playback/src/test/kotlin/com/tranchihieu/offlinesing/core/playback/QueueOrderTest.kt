@@ -29,6 +29,12 @@ class QueueOrderTest {
     }
 
     @Test
+    fun deletedSongsAreDroppedFromTheEndFirst() {
+        assertEquals(listOf(3, 1), positionsToDrop(listOf(5L, 6L, 7L, 6L), library = setOf(5L, 7L)))
+        assertEquals(emptyList<Int>(), positionsToDrop(listOf(5L), library = setOf(5L)))
+    }
+
+    @Test
     fun insertionFollowsTheAnchor() {
         assertEquals(listOf(1L, 2L, 9L, 3L), insertedAfter(listOf(1L, 2L, 3L), anchor = 2L, id = 9L))
         assertEquals(listOf(1L, 2L, 9L), insertedAfter(listOf(1L, 2L), anchor = 5L, id = 9L))

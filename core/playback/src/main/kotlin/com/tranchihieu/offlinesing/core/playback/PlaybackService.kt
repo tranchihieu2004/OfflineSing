@@ -20,7 +20,9 @@ import javax.inject.Inject
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
@@ -62,7 +64,10 @@ class PlaybackService : MediaSessionService() {
         openAppIntent()?.let(builder::setSessionActivity)
         session = builder.build()
 
-        scope.launch { restore(player) }
+        scope.launch {
+            restore(player)
+            dropDeletedSongs(player)
+        }
         scope.launch {
             while (isActive) {
                 delay(POSITION_SAVE_INTERVAL_MS)
@@ -103,6 +108,17 @@ class PlaybackService : MediaSessionService() {
             player.setMediaItems(queue.mediaItems, queue.startIndex, queue.startPositionMs)
         }
         restored = true
+    }
+
+    /** A song whose file is deleted leaves the queue. If it was playing, the next one takes over. */
+    private suspend fun dropDeletedSongs(player: Player) {
+        repository.allSongs
+            .map { songs -> songs.mapTo(HashSet()) { it.id } }
+            .distinctUntilChanged()
+            .collect { library ->
+                val queued = List(player.mediaItemCount) { player.getMediaItemAt(it).songId }
+                positionsToDrop(queued, library).forEach(player::removeMediaItem)
+            }
     }
 
     private suspend fun savedQueue(snapshot: PlaybackSnapshot): MediaItemsWithStartPosition? {
