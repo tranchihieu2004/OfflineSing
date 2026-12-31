@@ -29,12 +29,19 @@ fun OfflineSingApp() {
         }
 
         val navigation = rememberNavController()
-        val actions = remember(player) {
-            SongActions(play = player::play, playNext = player::playNext, addToQueue = player::addToQueue)
-        }
-
         Surface {
-            PlayerHost(player) { modifier ->
+            PlayerHost(player) { modifier, openPlayer ->
+                val actions = remember(player, openPlayer) {
+                    SongActions(
+                        // Choosing a song shows it straight away.
+                        play = { songs, index ->
+                            player.play(songs, index)
+                            openPlayer()
+                        },
+                        playNext = player::playNext,
+                        addToQueue = player::addToQueue,
+                    )
+                }
                 NavHost(navigation, startDestination = LIBRARY_ROUTE, modifier = modifier) {
                     libraryGraph(navigation, library, actions)
                 }

@@ -39,13 +39,15 @@ import dev.chrisbanes.haze.rememberHazeState
 
 /**
  * Lays the player over [content]: a bar at the bottom while something is queued, and the full
- * player, which slides up when the bar is tapped or swiped up and leaves when swiped down.
+ * player, which slides up when the bar is tapped or swiped up, or when [content] asks for it, and
+ * leaves when swiped down.
  */
 @Composable
-fun PlayerHost(player: PlayerConnection, content: @Composable (Modifier) -> Unit) {
+fun PlayerHost(player: PlayerConnection, content: @Composable (Modifier, openPlayer: () -> Unit) -> Unit) {
     val state by player.state.collectAsStateWithLifecycle()
     val hasSong = state.current != null
     val sheet = rememberSheetState()
+    val openPlayer = remember(sheet) { { sheet.open() } }
     var showQueue by rememberSaveable { mutableStateOf(false) }
     val visible by remember(sheet) { derivedStateOf { sheet.hidden < 1f } }
     val drag = rememberDraggableState(sheet::dragBy)
@@ -84,6 +86,7 @@ fun PlayerHost(player: PlayerConnection, content: @Composable (Modifier) -> Unit
                             .then(
                                 if (hasSong) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier,
                             ),
+                        openPlayer,
                     )
                 }
             }
