@@ -21,15 +21,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.min
 import com.tranchihieu.offlinesing.core.ui.Artwork
 import com.tranchihieu.offlinesing.core.ui.AudioArt
-import kotlin.math.cos
-import kotlin.math.sin
 import kotlinx.coroutines.flow.first
 
 private const val NANOS_PER_SECOND = 1_000_000_000f
@@ -41,7 +38,6 @@ private val VINYL = Color(0xFF141414)
 private val GROOVE = Color(0xFF2A2A2A)
 private val RIM = Color(0xFF3A3A3A)
 private val METAL = Color(0xFFC3C7CF)
-private val DARK_METAL = Color(0xFF6E727A)
 private val HEADSHELL = Color(0xFF2F3238)
 
 /** A record player: the record turns while playing and the needle moves inwards with the song. */
@@ -127,32 +123,4 @@ private fun DrawScope.drawSpindle() {
     val center = at(RECORD_X, RECORD_Y)
     drawCircle(METAL, size.width * 0.014f, center)
     drawCircle(HEADSHELL, size.width * 0.005f, center)
-}
-
-private fun DrawScope.drawToneArm(degrees: Float, lift: Float) {
-    val side = size.width
-    val radians = Math.toRadians(degrees.toDouble())
-    val along = Offset(cos(radians).toFloat(), sin(radians).toFloat())
-    val pivot = at(PIVOT_X, PIVOT_Y)
-    val tip = pivot + along * (side * ARM_LENGTH)
-    val neck = tip - along * (side * 0.085f)
-    val weight = pivot - along * (side * 0.085f)
-
-    drawCircle(DARK_METAL, side * 0.075f, pivot)
-
-    // Down in the groove the shadow hugs the arm. Raised, the arm looks larger and leaves it behind.
-    val shadow = Offset(side * (0.004f + 0.030f * lift), side * (0.006f + 0.045f * lift))
-    val shadowColor = Color.Black.copy(alpha = 0.45f - 0.20f * lift)
-    val rise = Offset(0f, -side * 0.045f * lift)
-    val scale = 1f + 0.22f * lift
-    drawLine(shadowColor, pivot + shadow, neck + shadow, side * 0.022f, StrokeCap.Round)
-    drawLine(shadowColor, neck + shadow, tip + shadow, side * 0.05f, StrokeCap.Round)
-
-    drawLine(METAL, weight + rise, neck + rise, side * 0.022f * scale, StrokeCap.Round)
-    drawLine(DARK_METAL, weight + rise, weight + along * (side * 0.04f) + rise, side * 0.055f * scale)
-    drawLine(HEADSHELL, neck + rise, tip + rise, side * 0.05f * scale, StrokeCap.Round)
-    drawLine(METAL, neck + rise, neck + along * (side * 0.02f) + rise, side * 0.05f * scale)
-
-    drawCircle(METAL, side * 0.038f, pivot)
-    drawCircle(DARK_METAL, side * 0.015f, pivot)
 }
