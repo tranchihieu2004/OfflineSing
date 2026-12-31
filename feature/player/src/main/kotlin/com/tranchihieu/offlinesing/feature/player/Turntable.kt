@@ -136,11 +136,11 @@ private fun DrawScope.drawToneArm(degrees: Float, lift: Float) {
 
     drawCircle(DARK_METAL, side * 0.075f, pivot)
 
-    // A raised arm is higher than its shadow and looks a little larger.
-    val shadow = Offset(side * 0.012f, side * 0.016f)
-    val shadowColor = Color.Black.copy(alpha = 0.30f)
-    val rise = Offset(0f, -side * 0.035f * lift)
-    val scale = 1f + 0.12f * lift
+    // Down in the groove the shadow hugs the arm. Raised, the arm looks larger and leaves it behind.
+    val shadow = Offset(side * (0.004f + 0.030f * lift), side * (0.006f + 0.045f * lift))
+    val shadowColor = Color.Black.copy(alpha = 0.45f - 0.20f * lift)
+    val rise = Offset(0f, -side * 0.045f * lift)
+    val scale = 1f + 0.22f * lift
     drawLine(shadowColor, pivot + shadow, neck + shadow, side * 0.022f, StrokeCap.Round)
     drawLine(shadowColor, neck + shadow, tip + shadow, side * 0.05f, StrokeCap.Round)
 
