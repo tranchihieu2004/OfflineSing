@@ -41,6 +41,13 @@ class BackdropPixelsTest {
     }
 
     @Test
+    fun aMutedColourStillShowsInALightTheme() {
+        val pink = toned(0xFF8C6E78.toInt(), dark = false)
+
+        assertTrue((pink shr 16 and 0xFF) - (pink shr 8 and 0xFF) > 40)
+    }
+
+    @Test
     fun blurringOneColourChangesNothing() {
         val flat = IntArray(64) { 0xFF336699.toInt() }
 

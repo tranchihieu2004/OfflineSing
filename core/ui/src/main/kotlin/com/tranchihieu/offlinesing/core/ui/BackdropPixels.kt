@@ -9,12 +9,12 @@ import kotlin.math.sqrt
  * The colour work behind the glass backdrop, on plain ARGB pixels of a small square picture.
  */
 
-private const val SATURATION = 1.35f
+private const val SATURATION = 2.2f
 
 // Relative luminance that keeps the secondary text of a theme at a contrast of 4.5 or better.
 internal const val DARK_FLOOR = 0.006f
-internal const val DARK_CEILING = 0.065f
-internal const val LIGHT_FLOOR = 0.62f
+internal const val DARK_CEILING = 0.08f
+internal const val LIGHT_FLOOR = 0.48f
 
 private fun linear(channel: Int): Float {
     val value = channel / 255f
@@ -54,13 +54,18 @@ internal fun toned(color: Int, dark: Boolean): Int {
     } else {
         LIGHT_FLOOR + (1f - LIGHT_FLOOR) * current
     }
-    if (target < current) {
-        val scale = target / current
+    // Scaling keeps the hue as strong as it was, so it goes as far as the strongest channel allows.
+    // Only what is still missing after that is made up with white, which fades the colour.
+    val strongest = maxOf(red, green, blue)
+    if (current > 0f) {
+        val scale = minOf(target / current, 1f / strongest)
         red *= scale
         green *= scale
         blue *= scale
-    } else if (current < 1f) {
-        val white = (target - current) / (1f - current)
+    }
+    val reached = luminance(red, green, blue)
+    if (reached < target && reached < 1f) {
+        val white = (target - reached) / (1f - reached)
         red += (1f - red) * white
         green += (1f - green) * white
         blue += (1f - blue) * white
