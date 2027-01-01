@@ -20,4 +20,9 @@
     </plurals>
     <string name="sleep_end_of_song">End of song</string>
     <string name="sleep_off">Turn off timer</string>
+    <string name="vocals">Vocals</string>
+    <string name="separating_wait">Separating the voice, playing in %1$d s</string>
+    <string name="separating_wait_short">Separating… %1$d s</string>
+    <string name="separation_failed">Could not separate this song</string>
+    <string name="model_too_slow">The chosen model cannot keep up. A lighter one has taken over.</string>
 </resources>

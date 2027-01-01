@@ -39,6 +39,7 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tranchihieu.offlinesing.core.playback.PlayerConnection
 import com.tranchihieu.offlinesing.core.playback.PlayerState
 import com.tranchihieu.offlinesing.core.ui.Artwork
@@ -99,6 +100,9 @@ internal fun MiniPlayer(
         )
     }
 
+    // A song held for its voice is on its way: it shows as playing, and says how long it will be.
+    val holding by player.karaoke.holding.collectAsStateWithLifecycle()
+
     val sheet = LocalSheet.current
     // Text does not scroll behind an open player.
     val inSight by remember(sheet) { derivedStateOf { sheet == null || sheet.hidden >= 1f } }
@@ -117,7 +121,8 @@ internal fun MiniPlayer(
             ) {
                 Artwork(song.artwork, Modifier.size(COVER).barPart(Part.COVER).clip(RoundedCornerShape(16.dp)))
                 Text(
-                    text = "${song.title} - $artist",
+                    text = holding?.let { stringResource(R.string.separating_wait_short, it) }
+                        ?: "${song.title} - $artist",
                     modifier = Modifier.weight(1f)
                         .padding(horizontal = 10.dp)
                         .barPart(Part.TITLE)
@@ -127,7 +132,7 @@ internal fun MiniPlayer(
                 )
                 PlayButton(
                     player = player,
-                    showPause = state.showPause,
+                    showPause = state.showPause || holding != null,
                     progress = { if (duration > 0) shown.toFloat() / duration else 0f },
                     modifier = Modifier.barPart(Part.PLAY),
                 )

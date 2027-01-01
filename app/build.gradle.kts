@@ -20,10 +20,16 @@ android {
         targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = 1
         versionName = "0.1.0"
+        // Phones only. 32-bit ARM stays for older ones.
+        ndk.abiFilters += listOf("arm64-v8a", "armeabi-v7a")
     }
 
     buildFeatures {
         compose = true
+    }
+
+    androidResources {
+        noCompress += listOf("tflite", "onnx", "meta")
     }
 
     compileOptions {

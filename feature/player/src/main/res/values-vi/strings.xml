@@ -19,4 +19,9 @@
     </plurals>
     <string name="sleep_end_of_song">Khi hết bài</string>
     <string name="sleep_off">Tắt hẹn giờ</string>
+    <string name="vocals">Giọng ca sĩ</string>
+    <string name="separating_wait">Đang tách giọng, phát sau %1$d giây</string>
+    <string name="separating_wait_short">Đang tách… %1$d s</string>
+    <string name="separation_failed">Không tách được bài này</string>
+    <string name="model_too_slow">Model đang chọn tách không kịp, đã chuyển sang model nhẹ hơn.</string>
 </resources>

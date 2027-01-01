@@ -31,6 +31,14 @@ import com.tranchihieu.offlinesing.core.ui.LocalBottomBarInset
 private val MIN_DURATION_CHOICES = listOf(0, 15, 30, 60)
 private const val BYTES_PER_GIB = 1024.0 * 1024.0 * 1024.0
 
+// The models by their keys and their own names, which are the same in every language.
+internal val KARAOKE_MODELS = listOf(
+    "spleeter" to "Spleeter",
+    "mdx_9482" to "MDX 9482",
+    "mdx_voc_ft" to "MDX Voc FT",
+    "roformer" to "RoFormer",
+)
+
 @Composable
 internal fun SettingsScreen(
     state: SettingsUiState,
@@ -38,6 +46,9 @@ internal fun SettingsScreen(
     onMinDuration: (Int) -> Unit,
     onFolderExcluded: (String, Boolean) -> Unit,
     onRescan: () -> Unit,
+    onKaraokeModel: (String) -> Unit,
+    onPrepareAhead: (Boolean) -> Unit,
+    onWaitForVoice: (Boolean) -> Unit,
     onBack: () -> Unit,
 ) {
     val rootName = stringResource(R.string.root_folder)
@@ -61,6 +72,64 @@ internal fun SettingsScreen(
                             label = { Text(stringResource(mode.label)) },
                         )
                     }
+                }
+            }
+
+            item { SectionTitle(stringResource(R.string.settings_karaoke)) }
+            item {
+                FlowRow(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    KARAOKE_MODELS.forEach { (key, name) ->
+                        FilterChip(
+                            selected = state.karaoke.model == key,
+                            onClick = { onKaraokeModel(key) },
+                            label = { Text(name) },
+                        )
+                    }
+                }
+            }
+            item {
+                Text(
+                    text = stringResource(R.string.settings_karaoke_model_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+            }
+            item {
+                Text(
+                    text = stringResource(R.string.settings_too_slow),
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp),
+                )
+            }
+            item {
+                FlowRow(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    listOf(true to R.string.settings_wait, false to R.string.settings_lighter).forEach { (wait, name) ->
+                        FilterChip(
+                            selected = state.karaoke.waitForVoice == wait,
+                            onClick = { onWaitForVoice(wait) },
+                            label = { Text(stringResource(name)) },
+                        )
+                    }
+                }
+            }
+            item {
+                ListItem(
+                    modifier = Modifier.toggleable(
+                        value = state.karaoke.prepareAhead,
+                        role = Role.Switch,
+                        onValueChange = onPrepareAhead,
+                    ),
+                    supportingContent = { Text(stringResource(R.string.settings_prepare_ahead_note)) },
+                    trailingContent = { Switch(checked = state.karaoke.prepareAhead, onCheckedChange = null) },
+                ) {
+                    Text(stringResource(R.string.settings_prepare_ahead))
                 }
             }
 

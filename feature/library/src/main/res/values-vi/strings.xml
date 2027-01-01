@@ -2,6 +2,7 @@
 <resources>
     <string name="library_title">Thư viện</string>
     <string name="tab_songs">Bài hát</string>
+    <string name="tab_karaoke">Karaoke</string>
     <string name="tab_albums">Album</string>
     <string name="tab_artists">Nghệ sĩ</string>
     <string name="tab_genres">Thể loại</string>
@@ -42,4 +43,22 @@
     <string name="play_next">Phát tiếp theo</string>
     <string name="add_to_queue">Thêm vào hàng đợi</string>
     <string name="more_options">Tuỳ chọn khác</string>
+    <string name="settings_karaoke">Tách giọng</string>
+    <string name="settings_karaoke_model_note">Spleeter nhẹ nhất, Voc FT nặng nhất. Đổi model có hiệu lực từ bài kế tiếp.</string>
+    <string name="settings_too_slow">Khi máy tách không kịp model đã chọn</string>
+    <string name="settings_wait">Chờ rồi phát</string>
+    <string name="settings_lighter">Dùng model nhẹ hơn</string>
+    <string name="settings_prepare_ahead">Tách sẵn khi đang nghe</string>
+    <string name="settings_prepare_ahead_note" formatted="false">Bấm micro là có tác dụng ngay. Tốn pin hơn. Kéo giọng lên 100% thì dừng tách cho đến khi bấm micro lại.</string>
+
+    <string name="karaoke_saved_empty">Chưa có bài hát nào được tách karaoke.\nHãy bật Karaoke khi nghe nhạc để tự động lưu bản không lời (0% micro) tại đây.</string>
+    <string name="karaoke_reseparate">Chạy lại với model khác</string>
+    <string name="karaoke_pick_model">Chọn model tách giọng</string>
+    <string name="karaoke_reseparate_confirm">Tách lại</string>
+    <string name="karaoke_reseparating">Đang tách…</string>
+    <string name="karaoke_download">Lưu về thư mục</string>
+    <string name="karaoke_share">Chia sẻ</string>
+    <string name="karaoke_delete">Xoá bản tách</string>
+    <string name="karaoke_saved_to_folder">Đã lưu vào thư mục</string>
+    <string name="karaoke_save_failed">Không thể lưu file</string>
 </resources>

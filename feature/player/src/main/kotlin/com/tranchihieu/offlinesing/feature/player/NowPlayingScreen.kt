@@ -1,7 +1,6 @@
 package com.tranchihieu.offlinesing.feature.player
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
@@ -15,12 +14,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -29,13 +26,11 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,6 +44,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.tranchihieu.offlinesing.core.ui.LocalGlassBase
+import com.tranchihieu.offlinesing.core.ui.LocalHazeState
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import com.tranchihieu.offlinesing.core.playback.PlayerConnection
 import com.tranchihieu.offlinesing.core.playback.PlayerState
 import com.tranchihieu.offlinesing.core.playback.QueueItem
@@ -66,72 +66,81 @@ internal fun NowPlayingScreen(
 ) {
     val sheet = LocalSheet.current
     val moving by remember(sheet) { derivedStateOf { sheet != null && sheet.hidden > 0f } }
-    Scaffold(
-        // The card behind paints the background, which fades on its own.
-        containerColor = Color.Transparent,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        topBar = {
-            TopAppBar(
-                modifier = Modifier.ridesCard().arrivesLate(),
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
-                title = { Text(stringResource(R.string.now_playing)) },
-                navigationIcon = { IconAction(R.drawable.ic_collapse, R.string.close_now_playing, onBack) },
-                actions = { SleepTimerButton(player.sleepTimer) },
-            )
-        },
-    ) { padding ->
-        val song = state.current ?: return@Scaffold
-        val position = rememberPosition(player, state)
-        val duration = song.durationMs.coerceAtLeast(1)
-        // While dragging, the thumb and the needle follow the finger rather than playback.
-        var dragged by remember(song.uid) { mutableStateOf<Float?>(null) }
-        val shown = dragged ?: position.coerceIn(0, duration).toFloat()
-        val seek = SeekBarState(
-            shown = shown,
-            duration = duration,
-            onDrag = { dragged = it },
-            onRelease = {
-                dragged?.let { player.seekTo(it.toLong()) }
-                dragged = null
+    var sleepOpen by remember { mutableStateOf(false) }
+    val glass = LocalGlassBase.current != null
+    val screenHaze = rememberHazeState()
+    Box(Modifier.fillMaxSize()) {
+        Scaffold(
+            modifier = if (glass) Modifier.hazeSource(screenHaze) else Modifier,
+            // The card behind paints the background, which fades on its own.
+            containerColor = Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            topBar = {
+                TopAppBar(
+                    modifier = Modifier.ridesCard().arrivesLate(),
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
+                    title = { Text(stringResource(R.string.now_playing)) },
+                    navigationIcon = { IconAction(R.drawable.ic_collapse, R.string.close_now_playing, onBack) },
+                    actions = { SleepTimerButton(player.sleepTimer) { sleepOpen = !sleepOpen } },
+                )
             },
-        )
-        val turntable = @Composable { modifier: Modifier ->
-            Turntable(song.artwork, state.isPlaying, shown / duration, seeking = dragged != null, modifier)
-        }
-        // Little vertical padding, because a phone held sideways is short.
-        BoxWithConstraints(Modifier.fillMaxSize().padding(padding).padding(horizontal = 24.dp, vertical = 8.dp)) {
-            // Landscape phones and tablets have the record beside the controls.
-            if (maxWidth > maxHeight) {
-                Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
-                    turntable(Modifier.aspectRatio(1f, matchHeightConstraintsFirst = true))
-                    val scroll = rememberScrollState()
-                    Column(
-                        // A scrolling column cuts off what leaves it, and the pieces leave it on their way.
-                        modifier = Modifier.weight(1f).fillMaxSize()
-                            .then(if (moving) Modifier else Modifier.verticalScroll(scroll)),
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        Controls(song, state, player, seek, onOpenQueue)
+        ) { padding ->
+            val song = state.current ?: return@Scaffold
+            val position = rememberPosition(player, state)
+            val duration = song.durationMs.coerceAtLeast(1)
+            // While dragging, the thumb and the needle follow the finger rather than playback.
+            var dragged by remember(song.uid) { mutableStateOf<Float?>(null) }
+            val shown = dragged ?: position.coerceIn(0, duration).toFloat()
+            val seek = SeekBarState(
+                shown = shown,
+                duration = duration,
+                playing = state.isPlaying,
+                onDrag = { dragged = it },
+                onRelease = {
+                    dragged?.let { player.seekTo(it.toLong()) }
+                    dragged = null
+                },
+            )
+            val turntable = @Composable { modifier: Modifier ->
+                Turntable(song.artwork, state.isPlaying, shown / duration, seeking = dragged != null, modifier)
+            }
+            // Little vertical padding, because a phone held sideways is short.
+            BoxWithConstraints(Modifier.fillMaxSize().padding(padding).padding(horizontal = 24.dp, vertical = 8.dp)) {
+                // Landscape phones and tablets have the record beside the controls.
+                if (maxWidth > maxHeight) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
+                        turntable(Modifier.aspectRatio(1f, matchHeightConstraintsFirst = true))
+                        val scroll = rememberScrollState()
+                        Column(
+                            // A scrolling column cuts off what leaves it, and the pieces leave it on their way.
+                            modifier = Modifier.weight(1f).fillMaxSize()
+                                .then(if (moving) Modifier else Modifier.verticalScroll(scroll)),
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            Controls(song, state, player, seek, onOpenQueue)
+                        }
                     }
-                }
-            } else {
-                Column(
-                    modifier = Modifier.fillMaxSize().padding(vertical = 16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
+                } else {
                     Column(
-                        modifier = Modifier.weight(1f).fillMaxWidth(),
-                        verticalArrangement = Arrangement.Center,
+                        modifier = Modifier.fillMaxSize().padding(vertical = 16.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        turntable(Modifier.widthIn(max = 480.dp).aspectRatio(1f))
+                        Column(
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                            verticalArrangement = Arrangement.Center,
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            turntable(Modifier.widthIn(max = 480.dp).aspectRatio(1f))
+                        }
+                        Controls(song, state, player, seek, onOpenQueue)
+                        Spacer(Modifier.size(24.dp))
                     }
-                    Spacer(Modifier.size(16.dp))
-                    Controls(song, state, player, seek, onOpenQueue)
-                    Spacer(Modifier.size(24.dp))
                 }
             }
         }
+    CompositionLocalProvider(LocalHazeState provides screenHaze.takeIf { glass }) {
+        SleepMenu(sleepOpen, player.sleepTimer, onDismiss = { sleepOpen = false })
+    }
     }
 }
 
@@ -148,22 +157,47 @@ private fun Controls(
     // A finger moving up or down among the controls must not pull the whole player away.
     val kept = Modifier.draggable(rememberDraggableState {}, Orientation.Vertical)
     Column(Modifier.widthIn(max = 480.dp).fillMaxWidth().then(kept)) {
-        Text(
-            text = song.title,
-            modifier = Modifier.fillMaxWidth()
-                .playerPart(Part.TITLE)
-                .basicMarquee(iterations = if (atRest) Int.MAX_VALUE else 0),
-            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-            maxLines = 1,
-        )
-        Column(Modifier.comesWith(Part.TITLE)) {
+        val failedSong by player.karaoke.failed.collectAsStateWithLifecycle()
+        val settings by player.karaoke.settings.collectAsStateWithLifecycle()
+        val failed = settings.enabled && failedSong == song.songId
+        val holding by player.karaoke.holding.collectAsStateWithLifecycle()
+        // The singer's microphone is on the title's own line; the pill it opens into rises above it.
+        Column {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = song.title,
+                    modifier = Modifier.weight(1f)
+                        .playerPart(Part.TITLE)
+                        .basicMarquee(iterations = if (atRest) Int.MAX_VALUE else 0),
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    maxLines = 1,
+                )
+                VoiceControl(
+                    songId = song.songId,
+                    playing = state.isPlaying,
+                    karaoke = player.karaoke,
+                    // The line below ends a little inside the edge, and the pill ends with it.
+                    modifier = Modifier.padding(start = 16.dp, end = 6.dp).comesWith(Part.PLAY),
+                )
+            }
             Text(
-                text = song.artist.ifEmpty { stringResource(UiR.string.unknown_artist) },
+                text = when {
+                    failed -> stringResource(R.string.separation_failed)
+                    holding != null -> stringResource(R.string.separating_wait, holding ?: 0)
+                    else -> song.artist.ifEmpty { stringResource(UiR.string.unknown_artist) }
+                },
+                modifier = Modifier.comesWith(Part.TITLE),
                 style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (failed) {
+                    MaterialTheme.colorScheme.error
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+        }
+        Column(Modifier.comesWith(Part.TITLE)) {
             SeekBar(seek)
         }
         Transport(state, player, onOpenQueue)
@@ -173,32 +207,21 @@ private fun Controls(
 private class SeekBarState(
     val shown: Float,
     val duration: Long,
+    val playing: Boolean,
     val onDrag: (Float) -> Unit,
     val onRelease: () -> Unit,
 )
 
-/** A thin line with a dot to drag, and the times under its ends. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** The line through the song, and the times under its ends. */
 @Composable
 private fun SeekBar(seek: SeekBarState) {
-    val range = 0f..seek.duration.toFloat()
-    val line = remember(range) { SliderState(seek.shown, trackRange = range) }
-    line.value = seek.shown
-    Slider(
-        state = line,
-        onValueChange = seek.onDrag,
-        onValueChangeFinished = seek.onRelease,
-        modifier = Modifier.padding(top = 8.dp),
-        thumb = { Box(Modifier.size(12.dp).background(MaterialTheme.colorScheme.primary, CircleShape)) },
-        track = { slider ->
-            SliderDefaults.Track(
-                sliderState = slider,
-                modifier = Modifier.height(3.dp),
-                thumbTrackGapSize = 0.dp,
-                trackInsideCornerSize = 0.dp,
-                drawStopIndicator = null,
-            )
-        },
+    SeekLine(
+        position = seek.shown,
+        duration = seek.duration.toFloat(),
+        playing = seek.playing,
+        onDrag = seek.onDrag,
+        onRelease = seek.onRelease,
+        modifier = Modifier.padding(top = 4.dp),
     )
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         val quiet = MaterialTheme.colorScheme.onSurfaceVariant
@@ -209,6 +232,7 @@ private fun SeekBar(seek: SeekBarState) {
 
 @Composable
 private fun Transport(state: PlayerState, player: PlayerConnection, onOpenQueue: () -> Unit) {
+    val holding by player.karaoke.holding.collectAsStateWithLifecycle()
     Row(
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -230,7 +254,7 @@ private fun Transport(state: PlayerState, player: PlayerConnection, onOpenQueue:
             modifier = Modifier.size(60.dp).playerPart(Part.PLAY),
             border = BorderStroke(1.5.dp, LocalContentColor.current),
         ) {
-            PlayPauseIcon(state.showPause, Modifier.size(30.dp))
+            PlayPauseIcon(state.showPause || holding != null, Modifier.size(30.dp))
         }
         IconAction(R.drawable.ic_skip_next, R.string.next_song, player::next, Modifier.playerPart(Part.NEXT))
         IconAction(R.drawable.ic_queue, R.string.queue, onOpenQueue, Modifier.playerPart(Part.QUEUE))

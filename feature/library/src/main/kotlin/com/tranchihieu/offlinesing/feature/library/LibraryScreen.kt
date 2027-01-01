@@ -33,6 +33,7 @@ import kotlinx.coroutines.launch
 
 private enum class LibraryTab(val title: Int, val groupType: GroupType?) {
     SONGS(R.string.tab_songs, null),
+    KARAOKE(R.string.tab_karaoke, null),
     ALBUMS(R.string.tab_albums, GroupType.ALBUM),
     ARTISTS(R.string.tab_artists, GroupType.ARTIST),
     GENRES(R.string.tab_genres, GroupType.GENRE),
@@ -44,6 +45,9 @@ private enum class LibraryTab(val title: Int, val groupType: GroupType?) {
 internal fun LibraryScreen(
     state: LibraryUiState,
     actions: SongActions,
+    savedKaraoke: List<SavedKaraokeItem> = emptyList(),
+    reseparatingSongId: Long? = null,
+    karaokeActions: KaraokeTabActions? = null,
     onOpenGroup: (GroupType, SongGroup) -> Unit,
     onOpenSettings: () -> Unit,
 ) {
@@ -77,8 +81,15 @@ internal fun LibraryScreen(
             }
             // The pager stays in place when there is nothing to list, so tabs and swipes keep working.
             HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { page ->
-                val type = LibraryTab.entries[page].groupType
+                val tab = LibraryTab.entries[page]
+                val type = tab.groupType
                 when {
+                    tab == LibraryTab.KARAOKE -> KaraokeSavedList(
+                        items = savedKaraoke,
+                        reseparatingSongId = reseparatingSongId,
+                        actions = karaokeActions,
+                    )
+
                     state.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         CircularProgressIndicator()
                     }

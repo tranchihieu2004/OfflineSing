@@ -2,6 +2,7 @@
 <resources>
     <string name="library_title">Library</string>
     <string name="tab_songs">Songs</string>
+    <string name="tab_karaoke">Karaoke</string>
     <string name="tab_albums">Albums</string>
     <string name="tab_artists">Artists</string>
     <string name="tab_genres">Genres</string>
@@ -43,4 +44,22 @@
     <string name="play_next">Play next</string>
     <string name="add_to_queue">Add to queue</string>
     <string name="more_options">More options</string>
+    <string name="settings_karaoke">Vocal separation</string>
+    <string name="settings_karaoke_model_note">Spleeter is the lightest, Voc FT the heaviest. A change applies from the next song.</string>
+    <string name="settings_too_slow">When the phone cannot keep up with the model</string>
+    <string name="settings_wait">Wait, then play</string>
+    <string name="settings_lighter">Use a lighter model</string>
+    <string name="settings_prepare_ahead">Separate in advance</string>
+    <string name="settings_prepare_ahead_note" formatted="false">The microphone answers at once. Uses more battery. Turning the voice up to 100% stops separating until the microphone is tapped again.</string>
+
+    <string name="karaoke_saved_empty">No separated karaoke songs yet.\nTurn on Karaoke while playing a song to save its 0% mic instrumental here.</string>
+    <string name="karaoke_reseparate">Re-separate with another model</string>
+    <string name="karaoke_pick_model">Choose separation model</string>
+    <string name="karaoke_reseparate_confirm">Separate</string>
+    <string name="karaoke_reseparating">Separating…</string>
+    <string name="karaoke_download">Save to folder</string>
+    <string name="karaoke_share">Share</string>
+    <string name="karaoke_delete">Delete</string>
+    <string name="karaoke_saved_to_folder">Saved to folder</string>
+    <string name="karaoke_save_failed">Could not save file</string>
 </resources>

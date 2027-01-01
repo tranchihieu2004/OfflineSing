@@ -10,6 +10,8 @@ import com.tranchihieu.offlinesing.core.data.library.foldersOf
 import com.tranchihieu.offlinesing.core.data.library.genresOf
 import com.tranchihieu.offlinesing.core.data.model.Song
 import com.tranchihieu.offlinesing.core.data.settings.AppearanceStore
+import com.tranchihieu.offlinesing.core.data.settings.KaraokePreferences
+import com.tranchihieu.offlinesing.core.data.settings.KaraokeStore
 import com.tranchihieu.offlinesing.core.data.settings.LibrarySettings
 import com.tranchihieu.offlinesing.core.data.settings.LibrarySettingsStore
 import com.tranchihieu.offlinesing.core.data.settings.ThemeMode
@@ -59,6 +61,7 @@ data class SettingsUiState(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val minDurationSec: Int = LibrarySettings.DEFAULT_MIN_DURATION_SEC,
     val folders: List<FolderOption> = emptyList(),
+    val karaoke: KaraokePreferences = KaraokePreferences(),
 )
 
 @HiltViewModel
@@ -66,6 +69,7 @@ class LibraryViewModel @Inject constructor(
     private val repository: LibraryRepository,
     private val settingsStore: LibrarySettingsStore,
     private val appearanceStore: AppearanceStore,
+    private val karaokeStore: KaraokeStore,
 ) : ViewModel() {
 
     private val syncedOnce = MutableStateFlow(false)
@@ -94,9 +98,11 @@ class LibraryViewModel @Inject constructor(
             repository.allSongs.map(::foldersOf),
             settingsStore.settings,
             appearanceStore.themeMode,
-        ) { folders, settings, themeMode ->
+            karaokeStore.karaoke,
+        ) { folders, settings, themeMode, karaoke ->
             SettingsUiState(
                 themeMode = themeMode,
+                karaoke = karaoke,
                 minDurationSec = settings.minDurationSec,
                 folders = folders.map { folder ->
                     FolderOption(
@@ -125,6 +131,18 @@ class LibraryViewModel @Inject constructor(
 
     fun setThemeMode(mode: ThemeMode) {
         viewModelScope.launch { appearanceStore.setThemeMode(mode) }
+    }
+
+    fun setKaraokeModel(model: String) {
+        viewModelScope.launch { karaokeStore.setKaraokeModel(model) }
+    }
+
+    fun setPrepareAhead(on: Boolean) {
+        viewModelScope.launch { karaokeStore.setPrepareAhead(on) }
+    }
+
+    fun setWaitForVoice(on: Boolean) {
+        viewModelScope.launch { karaokeStore.setWaitForVoice(on) }
     }
 
     fun setMinDuration(seconds: Int) {

@@ -17,12 +17,18 @@ fun NavGraphBuilder.libraryGraph(
     navigation: NavHostController,
     viewModel: LibraryViewModel,
     actions: SongActions,
+    savedKaraoke: List<SavedKaraokeItem> = emptyList(),
+    reseparatingSongId: Long? = null,
+    karaokeActions: KaraokeTabActions? = null,
 ) {
     composable(LIBRARY_ROUTE) {
         val library by viewModel.library.collectAsStateWithLifecycle()
         LibraryScreen(
             state = library,
             actions = actions,
+            savedKaraoke = savedKaraoke,
+            reseparatingSongId = reseparatingSongId,
+            karaokeActions = karaokeActions,
             onOpenGroup = { type, group ->
                 // Folder keys contain slashes, so they are encoded into one path segment.
                 navigation.navigate("group/${type.name}/${Uri.encode(group.key)}") {
@@ -51,6 +57,9 @@ fun NavGraphBuilder.libraryGraph(
             onMinDuration = viewModel::setMinDuration,
             onFolderExcluded = viewModel::setFolderExcluded,
             onRescan = viewModel::rescan,
+            onKaraokeModel = viewModel::setKaraokeModel,
+            onPrepareAhead = viewModel::setPrepareAhead,
+            onWaitForVoice = viewModel::setWaitForVoice,
             onBack = { navigation.popBackStack() },
         )
     }
