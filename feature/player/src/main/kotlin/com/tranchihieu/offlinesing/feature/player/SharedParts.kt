@@ -32,15 +32,26 @@ internal enum class Part(val fit: Fit) {
     QUEUE(Fit.WHOLE),
 }
 
-/** How to draw a piece of the player: scaled about [pivot], then moved by [shift]. */
-internal data class PartTransform(val pivot: Offset, val scaleX: Float, val scaleY: Float, val shift: Offset)
+/**
+ * How to draw a piece of the player: scaled about [pivot], then moved by [shift].
+ *
+ * @param width how much of the piece's own width may show, which for a line of text starts as
+ * narrow as its place on the bar
+ */
+internal data class PartTransform(
+    val pivot: Offset,
+    val scaleX: Float,
+    val scaleY: Float,
+    val shift: Offset,
+    val width: Float,
+)
 
 // Letters of the two sizes differ only a little, whatever the number of lines.
 private const val SMALLEST_TEXT = 0.7f
 private const val LARGEST_TEXT = 1.2f
 
-// Over this first share of the way the piece on the bar gives way to the one on the player.
-private const val HANDOVER = 0.12f
+// Just past the sliver at which the player is composed, before anything has moved.
+private const val SWAP_AT = 0.002f
 
 // Pieces that the bar does not have come in over the last part of the way.
 private const val LATE_FROM = 0.5f
@@ -64,14 +75,15 @@ internal fun partTransform(from: Rect, to: Rect, fit: Fit, progress: Float): Par
         scaleX = lerp(scale, 1f, progress),
         scaleY = lerp(scale, 1f, progress),
         shift = Offset((start.x - end.x) * (1f - progress), (start.y - end.y) * (1f - risen)),
+        width = lerp(from.width / scale, to.width, progress).coerceAtMost(to.width),
     )
 }
 
-/** How solid the player's piece is, the rest being the bar's: their shapes differ, so one fades into the other. */
-internal fun handoverAt(progress: Float): Float {
-    val share = (progress / HANDOVER).coerceIn(0f, 1f)
-    return share * share * (3 - 2 * share)
-}
+/**
+ * Whether the player's pieces have replaced the bar's. They swap at once rather than fade, as two
+ * copies of a piece would be seen apart while the finger pulls one of them away.
+ */
+internal fun takenOver(progress: Float): Boolean = progress > SWAP_AT
 
 internal val LocalSheet = compositionLocalOf<SheetState?> { null }
 
@@ -85,7 +97,7 @@ internal fun Modifier.barPart(part: Part): Modifier {
             sheet.barParts[part] = it.localBoundingBoxOf(coordinates, clipBounds = false)
         }
     }.graphicsLayer {
-        if (sheet.sharing && sheet.hidden < 1f && part in sheet.playerParts) alpha = 1f - handoverAt(1f - sheet.hidden)
+        if (sheet.sharing && takenOver(1f - sheet.hidden) && part in sheet.playerParts) alpha = 0f
     }
 }
 
@@ -111,7 +123,11 @@ internal fun Modifier.playerPart(part: Part, focus: (Rect) -> Rect = { it }): Mo
             return@graphicsLayer
         }
         val transform = partTransform(from, focus(bounds), part.fit, progress)
-        alpha = handoverAt(progress)
+        alpha = if (takenOver(progress)) 1f else 0f
+        if (part.fit == Fit.TEXT && progress < 1f) {
+            clip = true
+            shape = Card(transform.width, bounds.height, corner = 0f)
+        }
         transformOrigin = TransformOrigin(
             (transform.pivot.x - bounds.left) / bounds.width,
             (transform.pivot.y - bounds.top) / bounds.height,

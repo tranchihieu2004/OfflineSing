@@ -75,7 +75,7 @@ internal fun morphFrame(
 }
 
 /** A rounded card in the top left corner of the layer. */
-private class Card(private val width: Float, private val height: Float, private val corner: Float) : Shape {
+internal class Card(private val width: Float, private val height: Float, private val corner: Float) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =
         Outline.Rounded(RoundRect(0f, 0f, width, height, CornerRadius(corner)))
 }

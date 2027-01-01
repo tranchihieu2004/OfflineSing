@@ -3,6 +3,8 @@ package com.tranchihieu.offlinesing.feature.player
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SharedPartsTest {
@@ -39,9 +41,23 @@ class SharedPartsTest {
     }
 
     @Test
-    fun thePlayersPieceTakesOverSoonAfterLeavingTheBar() {
-        assertEquals(0f, handoverAt(0f), 0f)
-        assertEquals(1f, handoverAt(0.2f), 0f)
+    fun thePlayersPiecesTakeOverAsSoonAsItMoves() {
+        assertFalse(takenOver(0f))
+        // The player is composed this far off closed, before anything has moved.
+        assertFalse(takenOver(1f - 0.999f))
+        assertTrue(takenOver(0.01f))
+    }
+
+    @Test
+    fun aLineOfTextStartsNoWiderThanOnTheBar() {
+        val bar = Rect(160f, 1860f, 400f, 1900f)
+        val screen = Rect(60f, 1500f, 1020f, 1556f)
+
+        val start = partTransform(bar, screen, Fit.TEXT, progress = 0f)
+        val end = partTransform(bar, screen, Fit.TEXT, progress = 1f)
+
+        assertEquals(bar.width, start.width * start.scaleX, 0.01f)
+        assertEquals(screen.width, end.width, 0.01f)
     }
 
     @Test
