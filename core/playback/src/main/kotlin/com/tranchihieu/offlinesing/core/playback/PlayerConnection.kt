@@ -38,6 +38,7 @@ class PlayerConnection @Inject internal constructor(
     private var future: ListenableFuture<MediaController>? = null
     private var controller: MediaController? = null
     private val waiting = mutableListOf<(MediaController) -> Unit>()
+    private val holders = Holders(open = ::open, close = ::close)
 
     private val listener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) {
@@ -55,7 +56,12 @@ class PlayerConnection @Inject internal constructor(
         }
     }
 
-    fun connect() {
+    /** Every call has to be matched by one to [release]. */
+    fun connect() = holders.acquire()
+
+    fun release() = holders.release()
+
+    private fun open() {
         if (future != null) return
         val token = SessionToken(context, ComponentName(context, PlaybackService::class.java))
         val connecting = MediaController.Builder(context, token).buildAsync()
@@ -74,7 +80,7 @@ class PlayerConnection @Inject internal constructor(
         )
     }
 
-    fun release() {
+    private fun close() {
         controller?.removeListener(listener)
         controller = null
         future?.let(MediaController::releaseFuture)
