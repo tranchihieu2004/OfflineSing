@@ -64,6 +64,47 @@ class TurntableMotionTest {
         assertEquals(0f, motion.lift, 0f)
     }
 
+    /** Drags the position on a little every frame, too little at a time to count as a jump. */
+    private fun TurntableMotion.dragSlowly(from: Float, frames: Int): Float {
+        var progress = from
+        repeat(frames) {
+            progress += 0.001f
+            step(FRAME, playing = true, progress = progress, seeking = true)
+        }
+        return progress
+    }
+
+    @Test
+    fun aSlowDragRaisesTheNeedleAndCarriesItAlong() {
+        val motion = TurntableMotion(playing = true, progress = 0.3f)
+
+        val reached = motion.dragSlowly(from = 0.3f, frames = 60)
+
+        assertEquals(1f, motion.lift, 0f)
+        assertEquals(reached, motion.needle, 0.0001f)
+    }
+
+    @Test
+    fun theNeedleDoesNotCrossTheRecordBeforeItIsRaised() {
+        val motion = TurntableMotion(playing = true, progress = 0.3f)
+
+        motion.dragSlowly(from = 0.3f, frames = 3)
+
+        assertTrue(motion.lift > 0f && motion.lift < 1f)
+        assertEquals(0.3f, motion.needle, 0f)
+    }
+
+    @Test
+    fun theNeedleStaysRaisedWhileHeldAndComesDownOnRelease() {
+        val motion = TurntableMotion(playing = true, progress = 0.3f)
+
+        repeat(60) { motion.step(FRAME, playing = true, progress = 0.3f, seeking = true) }
+        assertEquals(1f, motion.lift, 0f)
+
+        motion.run(seconds = 1f, playing = true, progress = 0.3f)
+        assertEquals(0f, motion.lift, 0f)
+    }
+
     @Test
     fun recordTurnsOnlyWhilePlayingOrSlowingDown() {
         val motion = TurntableMotion(playing = false, progress = 0f)

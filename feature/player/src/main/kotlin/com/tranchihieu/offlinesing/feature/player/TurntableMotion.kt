@@ -48,7 +48,8 @@ internal fun armDegrees(progress: Float): Float {
 
 /**
  * How the record and the arm move. The record has inertia. The arm only crosses the record
- * while raised, and the needle is only down while the record is meant to play.
+ * while raised, and the needle is only down while the record is meant to play and nobody is
+ * choosing another position.
  *
  * @param progress share of the song already played, from 0 to 1
  */
@@ -68,14 +69,16 @@ internal class TurntableMotion(playing: Boolean, progress: Float) {
     fun isSettled(playing: Boolean, progress: Float): Boolean =
         !playing && speed == 0f && needle == progress && lift == 1f
 
-    fun step(seconds: Float, playing: Boolean, progress: Float) {
+    /** @param seeking the position is being dragged, however slowly, and may still change */
+    fun step(seconds: Float, playing: Boolean, progress: Float, seeking: Boolean = false) {
         val acceleration = if (playing) SPIN_UP else SPIN_DOWN
         speed = approach(speed, if (playing) PLAYING_SPEED else 0f, acceleration * seconds)
         recordDegrees = (recordDegrees + speed * seconds) % 360f
 
-        val jumping = abs(progress - needle) > JUMP
-        lift = approach(lift, if (jumping || !playing) 1f else 0f, LIFT_PER_SECOND * seconds)
-        if (!jumping || lift == 1f) needle = approach(needle, progress, ARM_PER_SECOND * seconds)
+        // A drag moves too little per frame to look like a jump, so it has to be told apart.
+        val moving = seeking || abs(progress - needle) > JUMP
+        lift = approach(lift, if (moving || !playing) 1f else 0f, LIFT_PER_SECOND * seconds)
+        if (!moving || lift == 1f) needle = approach(needle, progress, ARM_PER_SECOND * seconds)
     }
 
     private fun approach(value: Float, target: Float, step: Float): Float =

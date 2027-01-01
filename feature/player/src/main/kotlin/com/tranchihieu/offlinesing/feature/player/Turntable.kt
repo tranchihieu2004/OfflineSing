@@ -53,12 +53,22 @@ private val RIM = Color(0xFF3A3A3A)
 private val METAL = Color(0xFFC3C7CF)
 private val HOLE = Color(0xFF2F3238)
 
-/** A record player: the record turns while playing and the needle moves inwards with the song. */
+/**
+ * A record player: the record turns while playing and the needle moves inwards with the song,
+ * raised for as long as [seeking] says that a finger is choosing where to go.
+ */
 @Composable
-internal fun Turntable(art: AudioArt?, playing: Boolean, progress: Float, modifier: Modifier = Modifier) {
+internal fun Turntable(
+    art: AudioArt?,
+    playing: Boolean,
+    progress: Float,
+    seeking: Boolean,
+    modifier: Modifier = Modifier,
+) {
     val motion = remember { TurntableMotion(playing, progress) }
     val isPlaying by rememberUpdatedState(playing)
     val target by rememberUpdatedState(progress)
+    val isSeeking by rememberUpdatedState(seeking)
 
     LaunchedEffect(motion) {
         while (true) {
@@ -68,7 +78,7 @@ internal fun Turntable(art: AudioArt?, playing: Boolean, progress: Float, modifi
             while (!motion.isSettled(isPlaying, target)) {
                 withFrameNanos { now ->
                     val seconds = ((now - last) / NANOS_PER_SECOND).coerceAtMost(MAX_STEP_SECONDS)
-                    motion.step(seconds, isPlaying, target)
+                    motion.step(seconds, isPlaying, target, isSeeking)
                     last = now
                 }
             }

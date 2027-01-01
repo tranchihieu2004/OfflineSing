@@ -96,7 +96,7 @@ internal fun NowPlayingScreen(
             },
         )
         val turntable = @Composable { modifier: Modifier ->
-            Turntable(song.artwork, state.isPlaying, shown / duration, modifier)
+            Turntable(song.artwork, state.isPlaying, shown / duration, seeking = dragged != null, modifier)
         }
         // Little vertical padding, because a phone held sideways is short.
         BoxWithConstraints(Modifier.fillMaxSize().padding(padding).padding(horizontal = 24.dp, vertical = 8.dp)) {
