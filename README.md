@@ -46,7 +46,7 @@ Dự án đang được phát triển. Thư viện nhạc và phần phát nhạ
 ## Công nghệ
 
 - Kotlin, Coroutines, Jetpack Compose, Material 3, Navigation Compose
-- Media3 1.11.2 (ExoPlayer, MediaSession)
+- Media3 1.12.0-rc02 (ExoPlayer, MediaSession)
 - Room, DataStore, Hilt, Coil
 - Haze 2.3.0 (hiệu ứng kính)
 - Gradle 9.9.4, Android Gradle Plugin 9.5.3, Kotlin 2.4.21
