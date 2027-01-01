@@ -20,7 +20,7 @@ private const val QUALCOMM_ALAC_PREFIX = "c2.qti.alac"
 
 /** The default renderers, with audio that also plays ALAC on Qualcomm devices. */
 @OptIn(UnstableApi::class)
-internal class AudioRenderersFactory(context: Context) : DefaultRenderersFactory(context) {
+internal open class AudioRenderersFactory(context: Context) : DefaultRenderersFactory(context) {
     override fun buildAudioRenderers(
         context: Context,
         extensionRendererMode: Int,
