@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.LayerOutsets
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onPlaced
@@ -41,6 +42,9 @@ import com.tranchihieu.offlinesing.core.ui.LocalGlassBase
 import com.tranchihieu.offlinesing.core.ui.LocalHazeState
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
+
+/** Room around the mini player for what is drawn outside its bounds while it fades. */
+private val BAR_OUTSET = 16.dp
 
 /**
  * Lays the player over [content]: a bar at the bottom while something is queued, and the full
@@ -115,7 +119,11 @@ fun PlayerHost(player: PlayerConnection, content: @Composable (Modifier, openPla
                         modifier = Modifier.align(Alignment.BottomCenter)
                             .onSizeChanged { measuredBar = it.height }
                             // Gives way to the player growing out of it.
-                            .graphicsLayer { alpha = 1f - fadeAt(1f - sheet.hidden) }
+                            .graphicsLayer {
+                                alpha = 1f - fadeAt(1f - sheet.hidden)
+                                // A faded layer is cut to its bounds, and the jelly moves the bar past them.
+                                outsets = LayerOutsets(BAR_OUTSET)
+                            }
                             .then(swipe),
                     )
                 }
