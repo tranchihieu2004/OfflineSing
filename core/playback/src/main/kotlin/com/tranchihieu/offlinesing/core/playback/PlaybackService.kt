@@ -44,6 +44,12 @@ class PlaybackService : MediaSessionService() {
     @Inject
     lateinit var sleepTimer: SleepTimer
 
+    @Inject
+    lateinit var voices: Voices
+
+    @Inject
+    lateinit var karaoke: Karaoke
+
     private val scope = MainScope()
     private var session: MediaSession? = null
 
@@ -54,7 +60,7 @@ class PlaybackService : MediaSessionService() {
 
     override fun onCreate() {
         super.onCreate()
-        val player = ExoPlayer.Builder(this, AudioRenderersFactory(this))
+        val player = ExoPlayer.Builder(this, AudioRenderersFactory(this, voices))
             .setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(C.USAGE_MEDIA)
@@ -72,6 +78,7 @@ class PlaybackService : MediaSessionService() {
         session = builder.build()
 
         restoring = scope.launch { restore(player) }
+        scope.launch { KaraokeDirector(player, karaoke).run() }
         scope.launch {
             restoring.join()
             dropDeletedSongs(player)
@@ -87,6 +94,8 @@ class PlaybackService : MediaSessionService() {
                 player.pauseAtEndOfMediaItems = setting == SleepSetting.EndOfSong
                 if (setting is SleepSetting.At) {
                     sleepTimer.awaitMoment(setting.atMs)
+                    // A song held for its voice must not start again after this.
+                    karaoke.cancelHold()
                     player.pause()
                     sleepTimer.cancel()
                 }

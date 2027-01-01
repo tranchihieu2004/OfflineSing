@@ -12,7 +12,9 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import com.tranchihieu.offlinesing.core.data.model.Song
+import com.tranchihieu.offlinesing.core.data.settings.KaraokeStore
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.random.Random
@@ -29,7 +31,9 @@ import kotlinx.coroutines.launch
 class PlayerConnection @Inject internal constructor(
     @param:ApplicationContext private val context: Context,
     private val store: PlaybackStore,
+    private val karaokeStore: KaraokeStore,
     val sleepTimer: SleepTimer,
+    val karaoke: Karaoke,
 ) {
     private val scope = MainScope()
     private val mutableState = MutableStateFlow(PlayerState())
@@ -93,6 +97,43 @@ class PlayerConnection @Inject internal constructor(
     fun position(): Long = controller?.currentPosition ?: 0
 
     /** Replaces the queue with [songs] and starts at [startIndex]. */
+    val savedKaraoke: StateFlow<List<SavedKaraoke>> = karaoke.saved
+    val reseparatingSongId: StateFlow<Long?> = karaoke.reseparating
+
+    fun playSavedKaraoke(saved: SavedKaraoke, librarySongs: List<Song>) {
+        val song = librarySongs.firstOrNull { it.id == saved.songId } ?: Song(
+            id = saved.songId,
+            title = saved.title,
+            artist = saved.artist,
+            artistId = 0L,
+            album = saved.album,
+            albumId = 0L,
+            albumArtist = "",
+            genre = "",
+            durationMs = saved.durationMs,
+            discNumber = 0,
+            trackNumber = 0,
+            year = 0,
+            volume = "",
+            folder = "",
+            displayName = saved.title,
+            sizeBytes = saved.sizeBytes,
+            dateAddedSec = 0L,
+            dateModifiedSec = saved.version,
+        )
+        scope.launch { karaokeStore.setKaraokeModel(saved.modelKey) }
+        if (!karaoke.settings.value.enabled) {
+            karaoke.turnOn(playing = true)
+        }
+        play(listOf(song), 0)
+    }
+
+    fun reseparateKaraoke(saved: SavedKaraoke, modelKey: String) = karaoke.reseparate(saved, modelKey)
+
+    fun deleteSavedKaraoke(songId: Long) = karaoke.deleteSaved(songId)
+
+    fun savedKaraokeFile(saved: SavedKaraoke): File? = karaoke.savedFile(saved)
+
     fun play(songs: List<Song>, startIndex: Int) = withController { player ->
         val items = songs.map { it.toMediaItem() }
         if (state.value.shuffle) {
@@ -130,7 +171,11 @@ class PlayerConnection @Inject internal constructor(
         }
     }
 
-    fun togglePlay() = withController { Util.handlePlayPauseButtonAction(it) }
+    fun togglePlay() {
+        // A song held for its voice shows as playing, so the press means pause.
+        if (karaoke.cancelHold()) return
+        withController { Util.handlePlayPauseButtonAction(it) }
+    }
 
     fun next() = withController { it.seekToNext() }
 

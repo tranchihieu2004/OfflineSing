@@ -14,7 +14,14 @@ android {
 
     defaultConfig {
         minSdk = libs.versions.minSdk.get().toInt()
+        ndk.abiFilters += listOf("arm64-v8a", "armeabi-v7a")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    sourceSets {
+        // The app's models, fetched by scripts/fetch_separation_models.sh, and its test clip.
+        getByName("androidTest").assets.directories.add("../../app/src/main/assets")
+        getByName("androidTest").assets.directories.add("../../separation/models")
     }
 
     compileOptions {
@@ -25,6 +32,7 @@ android {
 
 dependencies {
     api(project(":core:data"))
+    api(project(":separation"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.media3.exoplayer)
     implementation(libs.androidx.media3.session)
