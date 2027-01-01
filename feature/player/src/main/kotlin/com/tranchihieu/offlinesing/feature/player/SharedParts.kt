@@ -20,23 +20,16 @@ internal enum class Fit {
     /** Grows as a whole, centre to centre: pictures and buttons. */
     WHOLE,
 
-    /** Grows in length only: the timeline. */
-    LENGTH,
-
     /** Grows with its letters, keeping the start of the line in place. */
     TEXT,
 }
 
-/** @param sidewaysLate whether the piece rises first and only then spreads, to stay clear of the text */
-internal enum class Part(val fit: Fit, val sidewaysLate: Boolean = false) {
+internal enum class Part(val fit: Fit) {
     COVER(Fit.WHOLE),
     TITLE(Fit.TEXT),
-    ARTIST(Fit.TEXT),
-    ELAPSED(Fit.TEXT, sidewaysLate = true),
-    TIMELINE(Fit.LENGTH, sidewaysLate = true),
-    DURATION(Fit.TEXT, sidewaysLate = true),
     PLAY(Fit.WHOLE),
     NEXT(Fit.WHOLE),
+    QUEUE(Fit.WHOLE),
 }
 
 /** How to draw a piece of the player: scaled about [pivot], then moved by [shift]. */
@@ -46,42 +39,31 @@ internal data class PartTransform(val pivot: Offset, val scaleX: Float, val scal
 private const val SMALLEST_TEXT = 0.7f
 private const val LARGEST_TEXT = 1.2f
 
-// The timeline of the bar is thinner than that of the player.
-private const val BAR_THICKNESS = 0.4f
-
 // Over this first share of the way the piece on the bar gives way to the one on the player.
 private const val HANDOVER = 0.12f
 
 // Pieces that the bar does not have come in over the last part of the way.
-private const val LATE_FROM = 0.4f
+private const val LATE_FROM = 0.5f
 
 /**
  * @param from where the piece is on the bar
  * @param to where it rests on the full player
  * @param progress 0 on the bar, 1 on the full player
  */
-internal fun partTransform(
-    from: Rect,
-    to: Rect,
-    fit: Fit,
-    progress: Float,
-    sidewaysLate: Boolean = false,
-): PartTransform {
+internal fun partTransform(from: Rect, to: Rect, fit: Fit, progress: Float): PartTransform {
     val start = if (fit == Fit.TEXT) from.centerLeft else from.center
     val end = if (fit == Fit.TEXT) to.centerLeft else to.center
-    val scaleX = when (fit) {
-        Fit.WHOLE, Fit.LENGTH -> from.width / to.width
+    val scale = when (fit) {
+        Fit.WHOLE -> from.width / to.width
         Fit.TEXT -> (from.height / to.height).coerceIn(SMALLEST_TEXT, LARGEST_TEXT)
     }
-    val scaleY = if (fit == Fit.LENGTH) BAR_THICKNESS else scaleX
     // Pieces rise ahead of the card's size, which keeps the rows apart while they are still close.
     val risen = progress * (2f - progress)
-    val spread = if (sidewaysLate) progress * progress else progress
     return PartTransform(
         pivot = end,
-        scaleX = lerp(scaleX, 1f, progress),
-        scaleY = lerp(scaleY, 1f, progress),
-        shift = Offset((start.x - end.x) * (1f - spread), (start.y - end.y) * (1f - risen)),
+        scaleX = lerp(scale, 1f, progress),
+        scaleY = lerp(scale, 1f, progress),
+        shift = Offset((start.x - end.x) * (1f - progress), (start.y - end.y) * (1f - risen)),
     )
 }
 
@@ -128,7 +110,7 @@ internal fun Modifier.playerPart(part: Part, focus: (Rect) -> Rect = { it }): Mo
             alpha = fadeAt(progress)
             return@graphicsLayer
         }
-        val transform = partTransform(from, focus(bounds), part.fit, progress, part.sidewaysLate)
+        val transform = partTransform(from, focus(bounds), part.fit, progress)
         alpha = handoverAt(progress)
         transformOrigin = TransformOrigin(
             (transform.pivot.x - bounds.left) / bounds.width,
@@ -155,6 +137,22 @@ internal fun Modifier.ridesCard(): Modifier {
 internal fun Modifier.arrivesLate(): Modifier {
     val sheet = LocalSheet.current ?: return this
     return graphicsLayer {
-        if (sheet.sharing) alpha = ((1f - sheet.hidden - LATE_FROM) / (1f - LATE_FROM)).coerceIn(0f, 1f)
+        if (sheet.sharing) alpha = lateness(1f - sheet.hidden)
     }
 }
+
+/** Like [arrivesLate], for what sits next to [leader] and should stay next to it on the way. */
+@Composable
+internal fun Modifier.comesWith(leader: Part): Modifier {
+    val sheet = LocalSheet.current ?: return this
+    return graphicsLayer {
+        if (!sheet.sharing) return@graphicsLayer
+        val progress = 1f - sheet.hidden
+        alpha = lateness(progress)
+        val bounds = sheet.playerParts[leader] ?: return@graphicsLayer
+        val from = sheet.barParts[leader]?.translate(sheet.bar.topLeft) ?: return@graphicsLayer
+        translationY = partTransform(from, bounds, leader.fit, progress).shift.y
+    }
+}
+
+private fun lateness(progress: Float) = ((progress - LATE_FROM) / (1f - LATE_FROM)).coerceIn(0f, 1f)

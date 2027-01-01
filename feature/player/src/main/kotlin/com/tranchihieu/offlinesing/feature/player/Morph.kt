@@ -3,8 +3,11 @@ package com.tranchihieu.offlinesing.feature.player
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
@@ -20,7 +23,7 @@ import kotlin.math.sin
 private const val PULL_IN = 0.08f
 
 /** Share of the way over which the card fades in above the place it grows from. */
-private const val FADE_SHARE = 0.25f
+private const val FADE_SHARE = 0.15f
 
 private val CORNER = 32.dp
 
@@ -99,12 +102,25 @@ internal fun Modifier.morphCard(sheet: SheetState): Modifier = graphicsLayer {
 }
 
 /** The background of a [morphCard]. */
-internal fun Modifier.morphBackground(sheet: SheetState): Modifier = graphicsLayer {
+internal fun Modifier.morphBackground(sheet: SheetState, edge: Color): Modifier = graphicsLayer {
     if (!sheet.sharing) return@graphicsLayer
     val frame = frameOn(sheet, size)
     alpha = fadeAt(1f - sheet.hidden)
     clip = true
     shape = Card(frame.width, frame.height, frame.corner)
+}.drawWithContent {
+    drawContent()
+    // The card keeps an outline, as the bar it turns into has one.
+    if (sheet.sharing && sheet.hidden > 0f) {
+        val frame = frameOn(sheet, size)
+        drawRoundRect(
+            color = edge,
+            size = Size(frame.width, frame.height),
+            cornerRadius = CornerRadius(frame.corner),
+            // Half of the line falls outside the card and is cut off.
+            style = Stroke(2.dp.toPx()),
+        )
+    }
 }
 
 /**

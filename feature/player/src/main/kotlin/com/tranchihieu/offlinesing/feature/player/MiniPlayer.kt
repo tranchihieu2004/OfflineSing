@@ -1,10 +1,8 @@
 package com.tranchihieu.offlinesing.feature.player
 
-import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,17 +10,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,13 +37,10 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.tranchihieu.offlinesing.core.playback.PlayerConnection
 import com.tranchihieu.offlinesing.core.playback.PlayerState
-import com.tranchihieu.offlinesing.core.playback.QueueItem
 import com.tranchihieu.offlinesing.core.ui.Artwork
 import com.tranchihieu.offlinesing.core.ui.formatDuration
 import com.tranchihieu.offlinesing.core.ui.glass
@@ -54,13 +49,10 @@ import com.tranchihieu.offlinesing.core.ui.rememberGlassPane
 import com.tranchihieu.offlinesing.core.ui.rememberJelly
 import com.tranchihieu.offlinesing.core.ui.R as UiR
 
-/** From this width the timeline fits between the title and the buttons. */
-private val WIDE_BAR = 600.dp
-
-// Large enough to read and hit at arm's length.
-private val COVER = 56.dp
-private val BUTTON = 52.dp
-private val BUTTON_ICON = 30.dp
+private val BAR_HEIGHT = 56.dp
+private val COVER = 48.dp
+private val BUTTON = 40.dp
+private val RING = 34.dp
 
 /** A held drag along the bar: where it started and where it has got to. */
 private data class Scrub(val fromMs: Long, val draggedPx: Float, val targetMs: Long)
@@ -74,6 +66,7 @@ internal fun MiniPlayer(
     player: PlayerConnection,
     state: PlayerState,
     onOpen: () -> Unit,
+    onOpenQueue: () -> Unit,
     onPlaced: (Rect) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -107,43 +100,44 @@ internal fun MiniPlayer(
     }
 
     val sheet = LocalSheet.current
+    // Text does not scroll behind an open player.
+    val inSight by remember(sheet) { derivedStateOf { sheet == null || sheet.hidden >= 1f } }
+    val artist = song.artist.ifEmpty { stringResource(UiR.string.unknown_artist) }
     // The click comes before the hold, so that the hold sees touches first.
     val body = @Composable {
-        BoxWithConstraints(
-            Modifier.onPlaced { sheet?.barContent = it }.clickable(onClick = onOpen).then(scrubbing),
-        ) {
-            val timeline = @Composable { timelineModifier: Modifier ->
-                Timeline(shown, duration, scrubbing = scrub != null, modifier = timelineModifier)
-            }
-            val padding = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
-            if (maxWidth >= WIDE_BAR) {
-                Row(
-                    modifier = padding.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Artwork(song.artwork, Modifier.size(COVER).barPart(Part.COVER))
-                    TitleAndArtist(song, Modifier.width(240.dp))
-                    timeline(Modifier.weight(1f))
-                    Buttons(player, state)
-                }
-            } else {
-                Column(padding.fillMaxWidth()) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Artwork(song.artwork, Modifier.size(COVER).barPart(Part.COVER))
-                        TitleAndArtist(song, Modifier.weight(1f))
-                        Buttons(player, state)
-                    }
-                    timeline(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp))
-                }
+        CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides BUTTON) {
+            Row(
+                modifier = Modifier.onPlaced { sheet?.barContent = it }
+                    .clickable(onClick = onOpen)
+                    .then(scrubbing)
+                    .fillMaxWidth()
+                    .height(BAR_HEIGHT)
+                    .padding(horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Artwork(song.artwork, Modifier.size(COVER).barPart(Part.COVER).clip(RoundedCornerShape(16.dp)))
+                Text(
+                    text = "${song.title} - $artist",
+                    modifier = Modifier.weight(1f)
+                        .padding(horizontal = 10.dp)
+                        .barPart(Part.TITLE)
+                        .basicMarquee(iterations = if (inSight) Int.MAX_VALUE else 0),
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 1,
+                )
+                PlayButton(
+                    player = player,
+                    showPause = state.showPause,
+                    progress = { if (duration > 0) shown.toFloat() / duration else 0f },
+                    modifier = Modifier.barPart(Part.PLAY),
+                )
+                IconAction(R.drawable.ic_skip_next, R.string.next_song, player::next, Modifier.barPart(Part.NEXT))
+                IconAction(R.drawable.ic_queue, R.string.queue, onOpenQueue, Modifier.barPart(Part.QUEUE))
             }
         }
     }
 
-    val shape = RoundedCornerShape(32.dp)
+    val shape = RoundedCornerShape(20.dp)
     val pane = rememberGlassPane(shape)
     val jelly = rememberJelly()
     if (pane == null) {
@@ -173,66 +167,20 @@ internal fun MiniPlayer(
     }
 }
 
+/** Play or pause, inside a ring that shows how far the song has got. */
 @Composable
-private fun TitleAndArtist(song: QueueItem, modifier: Modifier) {
-    Column(modifier) {
-        Text(
-            text = song.title,
-            modifier = Modifier.barPart(Part.TITLE),
-            style = MaterialTheme.typography.titleMedium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+private fun PlayButton(player: PlayerConnection, showPause: Boolean, progress: () -> Float, modifier: Modifier) {
+    Box(modifier, contentAlignment = Alignment.Center) {
+        CircularProgressIndicator(
+            progress = progress,
+            modifier = Modifier.size(RING),
+            strokeWidth = 2.dp,
+            trackColor = LocalContentColor.current.copy(alpha = 0.15f),
+            gapSize = 0.dp,
         )
-        Text(
-            text = song.artist.ifEmpty { stringResource(UiR.string.unknown_artist) },
-            modifier = Modifier.barPart(Part.ARTIST),
-            style = MaterialTheme.typography.bodyMedium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-@Composable
-private fun Buttons(player: PlayerConnection, state: PlayerState) {
-    Row {
-        IconButton(onClick = player::togglePlay, modifier = Modifier.size(BUTTON).barPart(Part.PLAY)) {
-            PlayPauseIcon(state.showPause, Modifier.size(BUTTON_ICON))
+        IconButton(onClick = player::togglePlay, modifier = Modifier.size(BUTTON)) {
+            PlayPauseIcon(showPause, Modifier.size(20.dp))
         }
-        IconButton(onClick = player::next, modifier = Modifier.size(BUTTON).barPart(Part.NEXT)) {
-            Icon(
-                painter = painterResource(R.drawable.ic_skip_next),
-                contentDescription = stringResource(R.string.next_song),
-                modifier = Modifier.size(BUTTON_ICON),
-            )
-        }
-    }
-}
-
-/** Time played, the line, and the length of the song. The line swells while it is being held. */
-@Composable
-private fun Timeline(shownMs: Long, durationMs: Long, scrubbing: Boolean, modifier: Modifier = Modifier) {
-    val thickness by animateDpAsState(if (scrubbing) 12.dp else 6.dp, label = "thickness")
-    Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = formatDuration(shownMs),
-            modifier = Modifier.barPart(Part.ELAPSED),
-            style = MaterialTheme.typography.labelMedium,
-        )
-        LinearProgressIndicator(
-            progress = { if (durationMs > 0) shownMs.toFloat() / durationMs else 0f },
-            modifier = Modifier.weight(1f).height(thickness).barPart(Part.TIMELINE),
-            drawStopIndicator = {},
-        )
-        Text(
-            text = formatDuration(durationMs),
-            modifier = Modifier.barPart(Part.DURATION),
-            style = MaterialTheme.typography.labelMedium,
-        )
     }
 }
 

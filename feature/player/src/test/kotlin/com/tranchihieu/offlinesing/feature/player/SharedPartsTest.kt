@@ -45,29 +45,12 @@ class SharedPartsTest {
     }
 
     @Test
-    fun theTimelineChangesItsLengthAndThickness() {
-        val bar = Rect(300f, 1890f, 700f, 1900f)
-        val screen = Rect(50f, 1500f, 950f, 1540f)
+    fun aPieceRisesAheadOfMovingSideways() {
+        val half = drawn(onScreen, partTransform(onBar, onScreen, Fit.WHOLE, progress = 0.5f))
 
-        val start = drawn(screen, partTransform(bar, screen, Fit.LENGTH, progress = 0f))
-
-        assertEquals(bar.left, start.left, 0.01f)
-        assertEquals(bar.right, start.right, 0.01f)
-        assertEquals(0.4f * screen.height, start.height, 0.01f)
-        assertEquals(bar.center.y, start.center.y, 0.01f)
-    }
-
-    @Test
-    fun theTimelineRisesBeforeItSpreads() {
-        val bar = Rect(500f, 1890f, 900f, 1900f)
-        val screen = Rect(50f, 1500f, 950f, 1540f)
-
-        val half = drawn(screen, partTransform(bar, screen, Fit.LENGTH, progress = 0.5f, sidewaysLate = true))
-
-        // Three quarters of the way up, but only a quarter of the way out.
-        assertEquals(1895f + 0.75f * (1520f - 1895f), half.center.y, 0.01f)
-        assertEquals(700f + 0.25f * (500f - 700f), half.center.x, 0.01f)
-        assertEquals(400f + 0.5f * 500f, half.width, 0.01f)
+        // Three quarters of the way up, half of the way across.
+        assertEquals(1900f + 0.75f * (600f - 1900f), half.center.y, 0.01f)
+        assertEquals(90f + 0.5f * (500f - 90f), half.center.x, 0.01f)
     }
 
     @Test

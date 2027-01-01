@@ -106,6 +106,11 @@ fun PlayerHost(player: PlayerConnection, content: @Composable (Modifier, openPla
                         player = player,
                         state = state,
                         onOpen = { sheet.open() },
+                        onOpenQueue = {
+                            showQueue = true
+                            // The queue has no pieces of the bar's, so it grows out of the bar as a whole.
+                            sheet.open(sheet.bar)
+                        },
                         onPlaced = { sheet.bar = it },
                         modifier = Modifier.align(Alignment.BottomCenter)
                             .onSizeChanged { measuredBar = it.height }
@@ -129,7 +134,7 @@ fun PlayerHost(player: PlayerConnection, content: @Composable (Modifier, openPla
                     // Touches must not reach the screen behind.
                     Box(Modifier.fillMaxSize().morphCard(sheet).pointerInput(Unit) {}) {
                         // The backdrop fills the card, whatever its shape.
-                        Box(Modifier.fillMaxSize().morphBackground(sheet)) {
+                        Box(Modifier.fillMaxSize().morphBackground(sheet, MaterialTheme.colorScheme.outlineVariant)) {
                             Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
                             GlassBackdrop(
                                 art = state.current?.artwork,

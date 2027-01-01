@@ -13,7 +13,8 @@ Dự án đang được phát triển. Thư viện nhạc và phần phát nhạ
 - Ẩn file ngắn và ẩn thư mục không muốn hiển thị
 - Phát nhạc nền, điều khiển qua thông báo và phím media
 - Mini player và màn hình đang phát với đĩa than: kim đi dần từ ngoài vào trong theo bài hát và nhấc lên khi tạm dừng
-- Màn hình đang phát bung ra từ bài vừa chạm hoặc từ thanh phát; vuốt xuống thì ảnh bìa, thanh thời gian và các nút bay về đúng chỗ trên thanh phát
+- Màn hình đang phát bung ra từ bài vừa chạm hoặc từ thanh phát; vuốt xuống ở ngoài cụm điều khiển thì đĩa, tên bài và các nút bay về đúng chỗ trên thanh phát
+- Thanh phát gọn một hàng: tên bài dài thì tự chạy, vòng quanh nút phát cho biết tiến độ
 - Nhấn giữ thanh phát rồi vuốt ngang để tua ngay trong thư viện
 - Hàng đợi: phát tiếp theo, thêm vào cuối, nhấn giữ để sắp xếp, xoá, trộn bài; lặp một bài hoặc cả hàng đợi
 - Nhớ hàng đợi và vị trí đang nghe khi mở lại
