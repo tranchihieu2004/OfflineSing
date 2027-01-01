@@ -1,6 +1,7 @@
 package com.tranchihieu.offlinesing.core.data.settings
 
 import android.content.Context
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -17,10 +18,33 @@ private val Context.dataStore by preferencesDataStore(name = "settings")
 private val MIN_DURATION = intPreferencesKey("library_min_duration_sec")
 private val EXCLUDED_FOLDERS = stringSetPreferencesKey("library_excluded_folders")
 private val THEME_MODE = stringPreferencesKey("theme_mode")
+private val KARAOKE_MODEL = stringPreferencesKey("karaoke_model")
+private val KARAOKE_AHEAD = booleanPreferencesKey("karaoke_prepare_ahead")
+private val KARAOKE_WAIT = booleanPreferencesKey("karaoke_wait")
 
 class DataStoreSettingsStore @Inject constructor(
     @param:ApplicationContext private val context: Context,
-) : LibrarySettingsStore, AppearanceStore {
+) : LibrarySettingsStore, AppearanceStore, KaraokeStore {
+
+    override val karaoke: Flow<KaraokePreferences> = context.dataStore.data.map { preferences ->
+        KaraokePreferences(
+            model = preferences[KARAOKE_MODEL] ?: KaraokePreferences.DEFAULT_MODEL,
+            prepareAhead = preferences[KARAOKE_AHEAD] ?: true,
+            waitForVoice = preferences[KARAOKE_WAIT] ?: true,
+        )
+    }.distinctUntilChanged()
+
+    override suspend fun setKaraokeModel(model: String) {
+        context.dataStore.edit { it[KARAOKE_MODEL] = model }
+    }
+
+    override suspend fun setPrepareAhead(on: Boolean) {
+        context.dataStore.edit { it[KARAOKE_AHEAD] = on }
+    }
+
+    override suspend fun setWaitForVoice(on: Boolean) {
+        context.dataStore.edit { it[KARAOKE_WAIT] = on }
+    }
 
     override val themeMode: Flow<ThemeMode> =
         context.dataStore.data.map { ThemeMode.of(it[THEME_MODE]) }.distinctUntilChanged()

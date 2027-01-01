@@ -27,6 +27,8 @@ private class FakeDao : SongDao {
 
     override suspend fun getAll(): List<Song> = rows.value
 
+    override suspend fun getById(id: Long): Song? = rows.value.firstOrNull { it.id == id }
+
     override suspend fun upsert(songs: List<Song>) {
         writes++
         rows.update { current -> (current.associateBy { it.id } + songs.associateBy { it.id }).values.toList() }

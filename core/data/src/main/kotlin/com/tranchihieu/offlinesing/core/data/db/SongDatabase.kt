@@ -20,6 +20,9 @@ interface SongDao {
     @Query("SELECT * FROM songs")
     suspend fun getAll(): List<Song>
 
+    @Query("SELECT * FROM songs WHERE id = :id LIMIT 1")
+    suspend fun getById(id: Long): Song?
+
     @Upsert
     suspend fun upsert(songs: List<Song>)
 

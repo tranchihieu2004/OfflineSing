@@ -6,6 +6,7 @@ import com.tranchihieu.offlinesing.core.data.db.SongDao
 import com.tranchihieu.offlinesing.core.data.db.SongDatabase
 import com.tranchihieu.offlinesing.core.data.settings.AppearanceStore
 import com.tranchihieu.offlinesing.core.data.settings.DataStoreSettingsStore
+import com.tranchihieu.offlinesing.core.data.settings.KaraokeStore
 import com.tranchihieu.offlinesing.core.data.settings.LibrarySettingsStore
 import com.tranchihieu.offlinesing.core.data.source.MediaSource
 import com.tranchihieu.offlinesing.core.data.source.MediaStoreSource
@@ -29,6 +30,9 @@ internal abstract class DataBindings {
 
     @Binds
     abstract fun appearanceStore(impl: DataStoreSettingsStore): AppearanceStore
+
+    @Binds
+    abstract fun karaokeStore(impl: DataStoreSettingsStore): KaraokeStore
 }
 
 @Module
