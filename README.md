@@ -20,7 +20,7 @@ Dự án đang được phát triển. Thư viện nhạc và phần phát nhạ
 - Nhớ hàng đợi và vị trí đang nghe khi mở lại
 - Hẹn giờ tắt: sau 10 đến 90 phút, hoặc khi hết bài đang phát
 - Chọn giao diện: theo hệ thống, sáng, tối, xám hoặc liquid glass (khúc xạ nền cần Android 13 trở lên)
-- Giao diện liquid glass có nền màu lấy từ ảnh bìa trôi chậm khi phát nhạc, và các tấm kính co giãn theo ngón tay
+- Giao diện liquid glass có nền màu lấy từ ảnh bìa trôi chậm khi phát nhạc, và thanh phát co giãn nhẹ theo ngón tay
 - Giao diện tiếng Việt và tiếng Anh
 
 ## Lộ trình
@@ -28,11 +28,14 @@ Dự án đang được phát triển. Thư viện nhạc và phần phát nhạ
 **Phiên bản 1.0: trình phát nhạc**
 
 - [x] Quét thư viện nhạc trên máy: bài hát, album, nghệ sĩ, thể loại, thư mục
+- [x] Hàng đợi, trộn bài, lặp lại
+- [x] Hẹn giờ tắt
+- [x] Giao diện sáng, tối, xám và liquid glass
 - [ ] Phát nền, điều khiển trên thông báo, màn hình khoá và tai nghe
-- [ ] Hàng đợi, trộn bài, lặp lại, phát liền mạch (gapless)
+- [ ] Phát liền mạch (gapless)
 - [ ] Playlist, yêu thích, lịch sử nghe
 - [ ] Tìm kiếm không phân biệt dấu tiếng Việt
-- [ ] Equalizer, hẹn giờ tắt, lời bài hát đồng bộ, sửa tag
+- [ ] Equalizer, lời bài hát đồng bộ, sửa tag
 - [ ] Giao diện cho điện thoại và máy tính bảng
 
 **Phiên bản 2.0: giảm giọng hát**
@@ -45,6 +48,7 @@ Dự án đang được phát triển. Thư viện nhạc và phần phát nhạ
 - Kotlin, Coroutines, Jetpack Compose, Material 3, Navigation Compose
 - Media3 1.11.2 (ExoPlayer, MediaSession)
 - Room, DataStore, Hilt, Coil
+- Haze 2.3.0 (hiệu ứng kính)
 - Gradle 9.9.4, Android Gradle Plugin 9.5.3, Kotlin 2.4.21
 
 ## Yêu cầu
