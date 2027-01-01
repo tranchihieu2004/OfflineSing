@@ -23,11 +23,11 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
 /** The furthest a pane can be pulled from its place. */
-private val REACH = 28.dp
+private val REACH = 8.dp
 
 /** How much a pane sinks under a finger, and how much it stretches when pulled all the way. */
-private const val PRESS_SINK = 0.025f
-private const val STRETCH = 0.05f
+private const val PRESS_SINK = 0.015f
+private const val STRETCH = 0.012f
 
 /** How far something follows a finger that pulled [distance]: freely at first, never past [limit]. */
 internal fun rubberBand(distance: Float, limit: Float): Float =
@@ -58,7 +58,7 @@ fun Modifier.jelly(jelly: Jelly?): Modifier = if (jelly == null) {
     pointerInput(jelly) {
         val reach = REACH.toPx()
         val follow = spring<Float>(stiffness = Spring.StiffnessMedium)
-        val wobble = spring<Float>(dampingRatio = 0.35f, stiffness = Spring.StiffnessLow)
+        val wobble = spring<Float>(dampingRatio = 0.65f, stiffness = Spring.StiffnessMediumLow)
         coroutineScope {
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Final)
