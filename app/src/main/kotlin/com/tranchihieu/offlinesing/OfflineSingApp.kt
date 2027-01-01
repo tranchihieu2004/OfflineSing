@@ -1,5 +1,6 @@
 package com.tranchihieu.offlinesing
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -20,12 +21,14 @@ import com.tranchihieu.offlinesing.feature.player.PlayerViewModel
 fun OfflineSingApp() {
     PermissionGate {
         val library: LibraryViewModel = hiltViewModel()
-        val player = hiltViewModel<PlayerViewModel>().connection
+        val playerModel = hiltViewModel<PlayerViewModel>()
+        val player = playerModel.connection
+        val activity = LocalActivity.current
         LaunchedEffect(library) { library.startSync() }
         // Connected only while visible, so that the service can stop when nothing is playing.
-        LifecycleStartEffect(player) {
-            player.connect()
-            onStopOrDispose { player.release() }
+        LifecycleStartEffect(playerModel) {
+            playerModel.onShown()
+            onStopOrDispose { playerModel.onHidden(recreating = activity?.isChangingConfigurations == true) }
         }
 
         val navigation = rememberNavController()
