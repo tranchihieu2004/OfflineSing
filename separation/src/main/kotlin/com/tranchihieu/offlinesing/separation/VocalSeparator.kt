@@ -20,7 +20,10 @@ class Stereo(val left: FloatArray, val right: FloatArray) {
 abstract class VocalSeparator : AutoCloseable {
     /** Time spent inside the model so far, to tell it apart from the signal processing. */
     var inferenceNanos = 0L
-        private set
+        protected set
+
+    /** Whether the model runs on the graphics processor. */
+    open val onGpu: Boolean get() = false
 
     abstract fun vocals(mix: Stereo): Stereo
 

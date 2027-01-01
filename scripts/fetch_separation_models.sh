@@ -3,10 +3,12 @@
 set -eu
 
 release=https://github.com/k2-fsa/sherpa-onnx/releases/download/source-separation-models
-target="$(cd "$(dirname "$0")/.." && pwd)/separation/models"
+root="$(cd "$(dirname "$0")/.." && pwd)"
+target="$root/separation/models"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-mkdir -p "$target"
+bundle="$root/app/src/main/assets/models"
+mkdir -p "$target" "$bundle"
 
 fetch() {
     curl -fSL --retry 3 -o "$work/$1" "$release/$1"
@@ -28,3 +30,8 @@ mv "$work/UVR-MDX-NET-Voc_FT.onnx" "$target/mdx_voc_ft.onnx"
 
 fetch qi-feng-le-zh.wav 90a083c7d59699c47497e02f807a6c311d4fa0758c88ec64073efd2ff865f2c3
 mv "$work/qi-feng-le-zh.wav" "$target/clip.wav"
+
+# The app carries its own copy of the models.
+for model in "$target"/*.onnx; do
+    ln -f "$model" "$bundle/"
+done

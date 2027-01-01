@@ -33,8 +33,15 @@ configurations.matching { it.name.contains("UnitTest") }.configureEach {
     exclude(group = "com.microsoft.onnxruntime", module = "onnxruntime-android")
 }
 
+// ONNX Runtime sends usage data to its maker unless told not to, on the computer too.
+tasks.withType<Test>().configureEach {
+    environment("ORT_DISABLE_TELEMETRY", "1")
+}
+
 dependencies {
     implementation(libs.onnxruntime.android)
+    implementation(libs.litert)
+    implementation(libs.litert.gpu)
 
     testImplementation(libs.junit)
     testImplementation(libs.onnxruntime.desktop)
