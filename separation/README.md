@@ -1,8 +1,20 @@
 # Tách giọng
 
-Phần thử nghiệm cho thanh trượt giảm giọng. Module này chưa được gắn vào app.
+Module tách giọng hát cho thanh trượt giảm giọng khi đang phát. App dùng module này để chạy model trên
+thiết bị, không cần mạng.
 
-## Model đang đo
+## Model trong app
+
+| Model | Chạy trên | Ghi chú |
+|---|---|---|
+| Spleeter 2 stems | CPU (ONNX Runtime) | |
+| MDX-Net 9482 | CPU (ONNX Runtime) | |
+| MDX-Net Voc FT | GPU (LiteRT, FP32), lùi về CPU khi GPU không chạy được | `scripts/convert_voc_ft.sh` tạo bản LiteRT |
+| Mel-Band RoFormer | GPU (LiteRT), lùi về CPU | Xuất từ PyTorch bằng `scripts/export_mel_band_roformer.py` |
+
+GPU chỉ dùng khi màn hình tắt, vì chạy model trên GPU làm giật giao diện. Khi màn hình bật, model chạy trên CPU.
+
+## Model gốc dùng để đo
 
 Tải từ [release `source-separation-models` của sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx/releases/tag/source-separation-models).
 Checksum trùng với `checksum.txt` của release đó. Model không nằm trong kho mã.
@@ -26,6 +38,7 @@ scripts/fetch_separation_models.sh                  # tải model vào separatio
 python scripts/separate_reference.py reference      # kết quả chuẩn từ sherpa-onnx (cần numpy, sherpa-onnx, ffmpeg)
 ./gradlew :separation:testDebugUnitTest             # so mã Kotlin với kết quả chuẩn, chạy trên máy tính
 scripts/benchmark_separation.sh                     # đo tốc độ trên điện thoại đang cắm
+scripts/convert_voc_ft.sh                           # tạo bản LiteRT của MDX-Net Voc FT (cần Python 3.12)
 ```
 
 Nghe thử bản đã bỏ giọng:
