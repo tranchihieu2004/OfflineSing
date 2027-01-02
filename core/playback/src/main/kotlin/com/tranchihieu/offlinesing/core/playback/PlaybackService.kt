@@ -4,7 +4,6 @@ import android.app.PendingIntent
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
-import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -180,6 +179,9 @@ class PlaybackService : MediaSessionService() {
     }
 
     private inner class PlayerEvents(private val player: Player) : Player.Listener {
+        /** The queue item whose play was last counted. */
+        private var countedUid: Long? = null
+
         override fun onEvents(player: Player, events: Player.Events) {
             val worthSaving = events.containsAny(
                 Player.EVENT_TIMELINE_CHANGED,
@@ -192,13 +194,19 @@ class PlaybackService : MediaSessionService() {
             if (worthSaving) save(player)
         }
 
+        /**
+         * Counts a play when a queue item starts sounding. Counting on the item change missed plays
+         * started with setMediaItems followed by play(), so the check is made here instead. Pausing
+         * and resuming the same item does not count again. A restored queue is paused, so opening the
+         * app does not count as a play.
+         */
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             if (isPlaying) failuresInARow = 0
-        }
-
-        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-            val songId = mediaItem?.songId ?: return
-            if (songId == 0L || !player.playWhenReady) return
+            if (!isPlaying) return
+            val item = player.currentMediaItem ?: return
+            if (item.uid == countedUid || item.songId == 0L) return
+            countedUid = item.uid
+            val songId = item.songId
             scope.launch { userSongs.recordPlay(songId) }
         }
 
