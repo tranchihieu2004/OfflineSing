@@ -100,7 +100,10 @@ internal class KaraokeDirector(private val player: Player, private val karaoke: 
                         gate()
                     }
                 }
-                combine(around, plan, ::Pair).collectLatest { (around, plan) -> work(around, plan) }
+                // Work is planned again when songs chosen from the library start or stop, so the song played
+                // ahead goes on once they are done.
+                combine(around, plan, karaoke.chosenRunning) { around, plan, _ -> Pair(around, plan) }
+                    .collectLatest { (around, plan) -> work(around, plan) }
             }
         } finally {
             if (held) letGo(resume = false)
@@ -121,7 +124,7 @@ internal class KaraokeDirector(private val player: Player, private val karaoke: 
         // The model chosen in settings takes over from the next song on, not in the middle of one.
         val model = karaoke.settings.value.model
         karaoke.prepare(current.id, current.version, current.uri, karaoke.modelOf(current.id) ?: model, player.currentPosition)
-        if (next != null) karaoke.prepare(next.id, next.version, next.uri, model, fromMs = 0)
+        if (next != null) karaoke.prepare(next.id, next.version, next.uri, model, fromMs = 0, background = true)
     }
 
     private fun read(): Around {

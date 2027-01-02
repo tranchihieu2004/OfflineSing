@@ -39,9 +39,12 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -119,6 +122,9 @@ private fun assumedSpeed(model: Model): Double = when (model) {
     Model.ROFORMER -> 3.0
 }
 
+/** How a run of pieces ended: the voice is done, the model is to be opened again, or songs chosen go first. */
+private enum class Fill { Done, Again, Yield }
+
 /** The order in which a song's finished voices are looked for: the model asked for, then the heaviest first. */
 internal fun voiceOrder(requested: Model): List<Model> =
     listOf(requested) + Model.entries.filter { it != requested }.sortedByDescending { it.ordinal }
@@ -155,6 +161,12 @@ class Karaoke @Inject constructor(
 
     /** The songs chosen from the library to be separated and listed, in order; paused ones included. */
     val jobs: StateFlow<List<KaraokeJob>> = mutableJobs.asStateFlow()
+
+    /** Whether a song chosen from the library is being separated, or waits for its turn. */
+    private fun jobsRunning(): Boolean = mutableJobs.value.any { !it.paused }
+
+    /** Changes when songs chosen from the library start or stop, so that the player plans its work again. */
+    val chosenRunning: Flow<Boolean> = mutableJobs.map { list -> list.any { !it.paused } }.distinctUntilChanged()
 
     /** The running separation of each song chosen, to stop or delete it. */
     private val addJobs = HashMap<Long, Job>()
@@ -477,7 +489,10 @@ class Karaoke @Inject constructor(
         model: Model,
         fromMs: Long,
         forceSeparate: Boolean = false,
+        background: Boolean = false,
     ) {
+        // A song played ahead waits while songs chosen from the library are separated.
+        if (background && jobsRunning()) return
         producing.withLock {
             withContext(Dispatchers.Default) {
                 try {
@@ -506,16 +521,19 @@ class Karaoke @Inject constructor(
                         while (made.size > TRACKS_KEPT) made.remove(made.keys.first())
                         track.want((fromMs * track.rate / 1000).toInt())
                         voices.add(track)
-                        val kept = track.complete || try {
-                            fill(track, version, use, uri)
+                        val outcome = if (track.complete) Fill.Done else try {
+                            fill(track, version, use, uri, background)
                         } catch (failure: Exception) {
                             if (failure is CancellationException || route == Route.CPU) throw failure
                             // It may give up part way; the processor goes on from where it got to.
                             Log.w(TAG, "The ${route.name} gave up on ${use.key}", failure)
                             if (route == Route.NPU) npuFailed = true else gpuFailed = true
                             busy = null
-                            false
+                            Fill.Again
                         }
+                        // The voice stays as it is; the song is picked up again once the songs chosen are done.
+                        if (outcome == Fill.Yield) return@withContext
+                        val kept = outcome == Fill.Done
                         // A voice made before, and not listed yet, is listed now because it was asked for.
                         if (kept && isAdding(songId) && savedStore?.find(songId, version, use.key) == null) {
                             saveToList(track, version, use, uri)
@@ -725,10 +743,11 @@ class Karaoke @Inject constructor(
         }
 
     /**
-     * @return false when the model is to be opened again: on the other processor, or because it was
-     * too slow for the song playing and is to be replaced
+     * @return [Fill.Again] when the model is to be opened again: on the other processor, or because it was
+     * too slow for the song playing and is to be replaced; [Fill.Yield] when a song chosen from the library
+     * is to be separated first
      */
-    private suspend fun fill(track: VoiceTrack, version: Long, model: Model, uri: Uri): Boolean {
+    private suspend fun fill(track: VoiceTrack, version: Long, model: Model, uri: Uri, background: Boolean): Fill {
         // The models work at their own rate; the voice goes back to the song's, on time to the sample.
         val toModel = Resampler(track.rate, MODEL_RATE)
         val toSong = Resampler(MODEL_RATE, track.rate)
@@ -773,10 +792,12 @@ class Karaoke @Inject constructor(
             val pieceMs = segmentStep(model.segmentSize) * 1000L / MODEL_RATE
             while (true) {
                 coroutineContext.ensureActive()
+                // The song played ahead gives the model back between pieces when a song chosen must go first.
+                if (background && jobsRunning()) return Fill.Yield
                 // The screen or a hold may have changed which processor should be at work.
                 if (routeWanted(model) != route) {
                     Log.i(TAG, "Reopening ${model.key}: the processor changes before the next piece")
-                    return false
+                    return Fill.Again
                 }
                 val index = track.next(lead) ?: break
                 started = SystemClock.elapsedRealtime()
@@ -808,7 +829,7 @@ class Karaoke @Inject constructor(
                     Log.w(TAG, "${model.key} does not keep up, changing to a lighter model")
                     tooSlow = tooSlow + model
                     mutableSlowed.value = true
-                    return false
+                    return Fill.Again
                 }
             }
         }
@@ -821,7 +842,7 @@ class Karaoke @Inject constructor(
         if (savedStore != null && (asked || (mutableSettings.value.enabled && !listed))) {
             saveToList(track, version, model, uri)
         }
-        return true
+        return Fill.Done
     }
 
     /** Lists a song whose voice is made as its 0%-mic instrumental, in the karaoke tab. */
