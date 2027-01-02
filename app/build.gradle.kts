@@ -24,6 +24,13 @@ android {
         ndk.abiFilters += listOf("arm64-v8a", "armeabi-v7a")
     }
 
+    // The LiteRT NPU dispatch library must be extracted to the native library directory to load.
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+
     buildFeatures {
         compose = true
     }
