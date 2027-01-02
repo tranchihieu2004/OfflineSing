@@ -132,11 +132,14 @@ class PlayerConnection @Inject internal constructor(
             dateAddedSec = 0L,
             dateModifiedSec = saved.version,
         )
-        scope.launch { karaokeStore.setKaraokeModel(saved.modelKey) }
         if (!karaoke.settings.value.enabled) {
             karaoke.turnOn(playing = true)
         }
-        play(listOf(song), 0)
+        // The model is set before the song starts, so that the song is not started with another one.
+        scope.launch {
+            karaokeStore.setKaraokeModel(saved.modelKey)
+            play(listOf(song), 0)
+        }
     }
 
     fun reseparateKaraoke(saved: SavedKaraoke, modelKey: String) = karaoke.reseparate(saved, modelKey)

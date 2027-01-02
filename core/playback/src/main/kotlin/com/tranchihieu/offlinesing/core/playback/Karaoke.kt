@@ -119,6 +119,10 @@ private fun assumedSpeed(model: Model): Double = when (model) {
     Model.ROFORMER -> 3.0
 }
 
+/** The order in which a song's finished voices are looked for: the model asked for, then the heaviest first. */
+internal fun voiceOrder(requested: Model): List<Model> =
+    listOf(requested) + Model.entries.filter { it != requested }.sortedByDescending { it.ordinal }
+
 /**
  * Takes the voice out of songs: what the listener asked for, and the making of each song's voice,
  * which [Voices] hands to the player.
@@ -493,8 +497,12 @@ class Karaoke @Inject constructor(
                             Log.i(TAG, "Opening ${use.key} for song $songId (not yet made in this session)")
                             open(songId, version, uri, use, allowSaved = !forceSeparate)
                         }
+                        // A voice that another model finished is used as it is, so the model is that one.
+                        use = Model.entries.first { it.key == track.model }
+                        val used = "$songId-$version-${use.key}"
                         made.remove(name)
-                        made[name] = track
+                        made.remove(used)
+                        made[used] = track
                         while (made.size > TRACKS_KEPT) made.remove(made.keys.first())
                         track.want((fromMs * track.rate / 1000).toInt())
                         voices.add(track)
@@ -634,12 +642,27 @@ class Karaoke @Inject constructor(
 
     private fun voiceFile(songId: Long, version: Long, model: String) = File(directory, "$songId-$version-$model.voice")
 
+    /**
+     * The model whose voice of the song is finished, so that it is used rather than a new one made: the
+     * one asked for if it is finished, else the heaviest that is. Null when none is.
+     */
+    private fun finishedModel(songId: Long, version: Long, requested: Model, bytes: Long): Model? =
+        voiceOrder(requested).firstOrNull { finished(songId, version, it, bytes) }
+
+    /** Whether the voice of [model] is complete for a song of [bytes] in its mix, saved or not. */
+    private fun finished(songId: Long, version: Long, model: Model, bytes: Long): Boolean {
+        val entry = savedStore?.find(songId, version, model.key)
+        val saved = entry?.let { savedStore?.fileFor(it) }
+        if (saved != null && saved.length() == SavedKaraokeStore.HEADER_BYTES + bytes) return true
+        return voiceFile(songId, version, model.key).length() == bytes
+    }
+
     /** The song's samples, decoded now or kept from before, with its voice if that was finished. */
     private suspend fun open(
         songId: Long,
         version: Long,
         uri: Uri,
-        model: Model,
+        requested: Model,
         allowSaved: Boolean = true,
     ): VoiceTrack {
         val prefix = "$songId-$version."
@@ -659,6 +682,7 @@ class Karaoke @Inject constructor(
         val bytes = mix.length()
         mix.setLastModified(System.currentTimeMillis())
         trim(keep = prefix.dropLast(1))
+        val model = if (allowSaved) finishedModel(songId, version, requested, bytes) ?: requested else requested
 
         val savedEntry = if (allowSaved) savedStore?.find(songId, version, model.key) else null
         val savedWav = savedEntry?.let { savedStore?.fileFor(it) }
@@ -790,12 +814,11 @@ class Karaoke @Inject constructor(
         }
         val finished = voiceFile(track.songId, version, model.key)
         check(File(finished.path + ".part").renameTo(finished)) { "Could not name $finished" }
-        if (savedStore != null && (
-                mutableSettings.value.enabled ||
-                    mutableReseparating.value == track.songId ||
-                    isAdding(track.songId)
-                )
-        ) {
+        // A song made on purpose is listed with the model that made it. One played with the microphone on is
+        // listed only when it is not listed yet, so a listed song keeps the model it was listed with.
+        val asked = mutableReseparating.value == track.songId || isAdding(track.songId)
+        val listed = savedStore?.items?.value.orEmpty().any { it.songId == track.songId }
+        if (savedStore != null && (asked || (mutableSettings.value.enabled && !listed))) {
             saveToList(track, version, model, uri)
         }
         return true
