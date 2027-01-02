@@ -120,7 +120,7 @@ internal fun LibraryScreen(
             TopAppBar(
                 title = {
                     if (searching) {
-                        SearchField(text = state.query, onChange = onQuery)
+                        SearchField(initial = state.query, onChange = onQuery)
                     } else {
                         Text(stringResource(R.string.library_title))
                     }
@@ -230,12 +230,18 @@ private fun EmptyLibrary(allHidden: Boolean, onOpenSettings: () -> Unit) {
 }
 
 @Composable
-private fun SearchField(text: String, onChange: (String) -> Unit) {
+private fun SearchField(initial: String, onChange: (String) -> Unit) {
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
+    // The field owns what is typed. The ViewModel's copy arrives later, so binding the
+    // field to it lets a stale value overwrite new keystrokes (cursor jumps, lost characters).
+    var text by rememberSaveable { mutableStateOf(initial) }
     TextField(
         value = text,
-        onValueChange = onChange,
+        onValueChange = {
+            text = it
+            onChange(it)
+        },
         singleLine = true,
         placeholder = { Text(stringResource(R.string.search_hint)) },
         colors = TextFieldDefaults.colors(
