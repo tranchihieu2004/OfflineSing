@@ -16,8 +16,6 @@ import kotlinx.coroutines.launch
 
 // How often the song is checked against what is ready of its voice.
 private const val GATE_MS = 100L
-// A held song goes on once this much more voice than is needed is ready, so that it does not stop again at once.
-private const val RESUME_AHEAD_S = 1.0
 
 /**
  * Has the voice made for the song in the player, and then for the one after it. It only watches
@@ -67,7 +65,7 @@ internal class KaraokeDirector(private val player: Player, private val karaoke: 
                 // Play was pressed, here or on a headset: decided again below.
                 player.playWhenReady -> letGo(resume = false)
 
-                supply == null || supply.ready >= supply.needed + RESUME_AHEAD_S -> letGo(resume = true)
+                supply == null || supply.ready >= supply.resume -> letGo(resume = true)
 
                 else -> karaoke.hold(supply.secondsToGo)
             }

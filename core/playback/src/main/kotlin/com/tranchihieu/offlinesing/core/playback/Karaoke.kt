@@ -384,13 +384,15 @@ class Karaoke @Inject constructor(
         if (left < STARVED_S) return null
         val piece = segmentStep(model.segmentSize).toDouble() / MODEL_RATE
         val needed = voiceNeeded(left, speed, piece)
+        // The countdown ends where the director lets the song go on, so both count to the same voice.
+        val resume = voiceToResume(needed, left)
         val making = busy
         val spent = making?.let { (SystemClock.elapsedRealtime() - it.since) / 1000.0 }
         // Whether the piece under way is the first that is missing from here on.
         val awaited = making != null && track != null && making.track === track && making.piece == track.piece(
             ((positionMs * track.rate / 1000).toInt() + readyFrames).coerceAtMost(track.frames - 1),
         )
-        val short = (needed - ready).coerceAtLeast(0.0)
+        val short = (resume - ready).coerceAtLeast(0.0)
         // While the song is held, the graphics processor makes what is missing, once the piece the
         // processor is at is done.
         val seconds = if (accelerated && making?.gpu != true) {
@@ -399,7 +401,7 @@ class Karaoke @Inject constructor(
         } else {
             secondsToMake(short, if (accelerated) onAccelerator else speed, piece, spent, awaited)
         }
-        return Supply(ready, needed, ceil(seconds).toInt().coerceAtLeast(1))
+        return Supply(ready, needed, resume, ceil(seconds).toInt().coerceAtLeast(1))
     }
 
     internal fun hold(seconds: Int?) {

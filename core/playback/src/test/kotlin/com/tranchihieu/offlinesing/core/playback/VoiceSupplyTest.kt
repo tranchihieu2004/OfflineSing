@@ -45,6 +45,39 @@ class VoiceSupplyTest {
     }
 
     @Test
+    fun `nothing left to make takes no time`() {
+        assertEquals(0.0, secondsToMake(0.0, 1.09, PIECE, spent = null, wanted = false), 1e-9)
+        assertEquals(0.0, secondsToMake(0.0, 1.09, PIECE, spent = 2.0, wanted = true), 1e-9)
+    }
+
+    @Test
+    fun `the wait counts down without going up, and reads zero only when the song goes on`() {
+        for (speed in listOf(0.5, 0.9, 1.09, 1.3, 2.0)) {
+            for (left in listOf(12.0, 30.0, 240.0)) {
+                val needed = voiceNeeded(left, speed, PIECE)
+                // The director lets a held song go on once this much voice is ready.
+                val goOn = minOf(needed + RESUME_AHEAD_S, left)
+                val resume = voiceToResume(needed, left)
+                assertEquals("speed $speed, $left s", goOn, resume, 1e-9)
+                val cost = speed * PIECE
+                val shown = mutableListOf<Double>()
+                var ready = 0.0
+                while (ready < goOn) {
+                    // The piece under way, sampled from its start to its end.
+                    for (part in 0..3) {
+                        shown += secondsToMake(resume - ready, speed, PIECE, spent = cost * part / 4, wanted = true)
+                    }
+                    ready += PIECE
+                }
+                shown += secondsToMake(resume - ready, speed, PIECE, spent = null, wanted = false)
+                assertTrue("speed $speed, $left s: $shown", shown.zipWithNext().all { (before, after) -> after <= before + 1e-9 })
+                assertTrue("reads zero before the song goes on: $shown", shown.dropLast(1).all { it > 0.0 })
+                assertEquals(0.0, shown.last(), 1e-9)
+            }
+        }
+    }
+
+    @Test
     fun `a model faster than the song only asks for its next piece`() {
         assertEquals(0.7 * 1.1 * PIECE + 0.5, voiceNeeded(240.0, 0.7, PIECE), 1e-9)
     }
