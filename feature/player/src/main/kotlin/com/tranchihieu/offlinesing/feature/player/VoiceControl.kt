@@ -62,6 +62,7 @@ import com.tranchihieu.offlinesing.core.ui.glass
 import com.tranchihieu.offlinesing.core.ui.rememberGlassPane
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlinx.coroutines.delay
@@ -128,12 +129,19 @@ internal fun VoiceControl(songId: Long, playing: Boolean, karaoke: Karaoke, modi
         spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMedium),
         label = "swell",
     )
-    // How far the finger is past an end of the slider, which the pill gives way to and springs back from.
+    // How far the finger is past each end of the slider, which the pill gives way to and springs back from.
+    // Each end has its own spring, so that the overshoot of a spring going back to rest cannot turn a pull
+    // from the top into one from the bottom: that would move the bottom of the pill for a moment.
     var beyond by remember { mutableFloatStateOf(0f) }
-    val stretch by animateFloatAsState(
-        beyond,
+    val pullUp by animateFloatAsState(
+        max(beyond, 0f),
         spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMediumLow),
-        label = "stretch",
+        label = "pullUp",
+    )
+    val pullDown by animateFloatAsState(
+        max(-beyond, 0f),
+        spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMediumLow),
+        label = "pullDown",
     )
     val height = lerp(MIC_HEIGHT, PILL_HEIGHT, openness)
     val width = WIDTH * (1f - NARROWING * sin(PI.toFloat() * openness.coerceIn(0f, 1f)))
@@ -176,9 +184,12 @@ internal fun VoiceControl(songId: Long, playing: Boolean, karaoke: Karaoke, modi
             Box(
                 modifier = Modifier.width(width).height(height.coerceAtLeast(MIC_HEIGHT))
                     .graphicsLayer {
-                        val pull = abs(stretch)
-                        // Past the top it is drawn out upwards, past the bottom the other way.
-                        transformOrigin = TransformOrigin(0.5f, if (stretch >= 0f) 1f else 0f)
+                        val up = pullUp.coerceAtLeast(0f)
+                        val down = pullDown.coerceAtLeast(0f)
+                        val pull = max(up, down)
+                        // Past the top it is drawn out upwards, past the bottom the other way. The pivot stays at
+                        // the bottom unless the bottom is what is pulled.
+                        transformOrigin = TransformOrigin(0.5f, if (down > up) 0f else 1f)
                         scaleX = swell * (1f - SQUEEZE * pull)
                         scaleY = swell * (1f + STRETCH * pull)
                     }
@@ -278,7 +289,8 @@ internal fun VoiceControl(songId: Long, playing: Boolean, karaoke: Karaoke, modi
                     // It rides on the top of the pill, which swells and stretches under the finger.
                     modifier = Modifier.align(Alignment.TopCenter).offset(y = -LEVEL_LIFT)
                         .graphicsLayer {
-                            val scale = if (stretch >= 0f) swell * (1f + STRETCH * stretch) else 1f
+                            val up = pullUp.coerceAtLeast(0f)
+                            val scale = if (pullDown > up) 1f else swell * (1f + STRETCH * up)
                             translationY = -(height.toPx() * scale - PILL_HEIGHT.toPx()).coerceAtLeast(0f)
                         }
                         .wrapContentWidth(unbounded = true)
