@@ -24,4 +24,22 @@
     <string name="separating_wait_short">Đang tách… %1$d s</string>
     <string name="separation_failed">Không tách được bài này</string>
     <string name="model_too_slow">Model đang chọn tách không kịp, đã chuyển sang model nhẹ hơn.</string>
+    <string name="lyrics_none">Bài hát này chưa có lời</string>
+    <string name="lyrics_find">Tìm lời online</string>
+    <string name="lyrics_import">Nhập file .lrc</string>
+    <string name="lyrics_find_again">Tìm lại lời</string>
+    <string name="lyrics_sheet_title">Tìm lời (LRCLIB)</string>
+    <string name="lyrics_field_title">Tên bài</string>
+    <string name="lyrics_field_artist">Ca sĩ</string>
+    <string name="lyrics_search">Tìm</string>
+    <string name="lyrics_searching">Đang tìm…</string>
+    <string name="lyrics_offline">Không kết nối được LRCLIB. Kiểm tra mạng, hoặc nhập file .lrc.</string>
+    <string name="lyrics_no_result">Không có lời khớp. Đổi tên bài hoặc ca sĩ rồi thử lại.</string>
+    <string name="lyrics_synced">Có mốc thời gian</string>
+    <string name="lyrics_plain">Lời thường</string>
+    <string name="lyrics_saved">Đã lưu lời</string>
+    <string name="lyrics_not_lyrics">File này không có lời</string>
+    <string name="lyrics_read_failed">Không đọc được file</string>
+    <string name="page_lyrics">Lời bài hát</string>
+    <string name="page_record">Đĩa than</string>
 </resources>

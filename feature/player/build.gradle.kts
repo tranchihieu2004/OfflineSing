@@ -30,12 +30,14 @@ android {
 dependencies {
     api(project(":core:playback"))
     implementation(project(":core:ui"))
+    implementation(project(":core:data"))
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.activity.compose)
     implementation(libs.reorderable)
     implementation(libs.hilt.android)
+    implementation(libs.hilt.viewmodel.compose)
     ksp(libs.hilt.compiler)
 
     testImplementation(libs.junit)

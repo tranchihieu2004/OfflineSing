@@ -25,4 +25,22 @@
     <string name="separating_wait_short">Separating… %1$d s</string>
     <string name="separation_failed">Could not separate this song</string>
     <string name="model_too_slow">The chosen model cannot keep up. A lighter one has taken over.</string>
+    <string name="lyrics_none">No lyrics for this song yet</string>
+    <string name="lyrics_find">Find lyrics online</string>
+    <string name="lyrics_import">Import .lrc file</string>
+    <string name="lyrics_find_again">Find lyrics again</string>
+    <string name="lyrics_sheet_title">Find lyrics (LRCLIB)</string>
+    <string name="lyrics_field_title">Song name</string>
+    <string name="lyrics_field_artist">Artist</string>
+    <string name="lyrics_search">Search</string>
+    <string name="lyrics_searching">Searching…</string>
+    <string name="lyrics_offline">Could not reach LRCLIB. Check the connection, or import a file.</string>
+    <string name="lyrics_no_result">No lyrics found. Change the name or artist and try again.</string>
+    <string name="lyrics_synced">Timed</string>
+    <string name="lyrics_plain">Plain text</string>
+    <string name="lyrics_saved">Lyrics saved</string>
+    <string name="lyrics_not_lyrics">This file has no lyrics</string>
+    <string name="lyrics_read_failed">Could not read the file</string>
+    <string name="page_lyrics">Lyrics</string>
+    <string name="page_record">Record</string>
 </resources>

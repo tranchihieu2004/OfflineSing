@@ -2,11 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- The player works offline. ONNX Runtime asks for the network to send usage data to its
-         maker, and starts that on its own; neither is wanted. -->
-    <uses-permission
-        android:name="android.permission.INTERNET"
-        tools:node="remove" />
+    <!-- Lyrics are looked up online on request only (LRCLIB). Nothing else uses the network. -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <application
         android:name=".OfflineSingApplication"
@@ -14,6 +11,7 @@
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.OfflineSing">
+        <!-- ONNX Runtime starts a telemetry sender on its own; it is not wanted. -->
         <provider
             android:name="ai.onnxruntime.TelemetryInitializer"
             android:authorities="${applicationId}.onnxruntime_telemetry_initializer"

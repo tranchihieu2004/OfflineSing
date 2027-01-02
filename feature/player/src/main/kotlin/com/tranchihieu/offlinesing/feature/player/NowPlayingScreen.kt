@@ -1,6 +1,8 @@
 package com.tranchihieu.offlinesing.feature.player
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
@@ -17,7 +19,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -41,6 +46,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -104,12 +111,21 @@ internal fun NowPlayingScreen(
             val turntable = @Composable { modifier: Modifier ->
                 Turntable(song.artwork, state.isPlaying, shown / duration, seeking = dragged != null, modifier)
             }
+            val lyricsPage = @Composable { modifier: Modifier ->
+                LyricsPage(
+                    item = song,
+                    isPlaying = state.isPlaying,
+                    seekCount = state.seekCount,
+                    player = player,
+                    modifier = modifier,
+                )
+            }
             // Little vertical padding, because a phone held sideways is short.
             BoxWithConstraints(Modifier.fillMaxSize().padding(padding).padding(horizontal = 24.dp, vertical = 8.dp)) {
                 // Landscape phones and tablets have the record beside the controls.
                 if (maxWidth > maxHeight) {
                     Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
-                        turntable(Modifier.aspectRatio(1f, matchHeightConstraintsFirst = true))
+                        RecordPager(Modifier.aspectRatio(1f, matchHeightConstraintsFirst = true), turntable, lyricsPage)
                         val scroll = rememberScrollState()
                         Column(
                             // A scrolling column cuts off what leaves it, and the pieces leave it on their way.
@@ -130,7 +146,7 @@ internal fun NowPlayingScreen(
                             verticalArrangement = Arrangement.Center,
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            turntable(Modifier.widthIn(max = 480.dp).aspectRatio(1f))
+                            RecordPager(Modifier.widthIn(max = 480.dp).aspectRatio(1f), turntable, lyricsPage)
                         }
                         Controls(song, state, player, seek, onOpenQueue)
                         Spacer(Modifier.size(24.dp))
@@ -142,6 +158,38 @@ internal fun NowPlayingScreen(
         SleepMenu(sleepOpen, player.sleepTimer, onDismiss = { sleepOpen = false })
     }
     }
+}
+
+/** The record, with the lyrics on the page beside it: swipe sideways between the two. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun RecordPager(
+    modifier: Modifier,
+    record: @Composable (Modifier) -> Unit,
+    lyrics: @Composable (Modifier) -> Unit,
+) {
+    val pages = rememberPagerState(pageCount = { 2 })
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        HorizontalPager(state = pages, modifier = Modifier.fillMaxWidth().weight(1f)) { page ->
+            if (page == 0) record(Modifier.fillMaxSize()) else lyrics(Modifier.fillMaxSize())
+        }
+        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PageDot(selected = pages.currentPage == 0, label = R.string.page_record)
+            PageDot(selected = pages.currentPage == 1, label = R.string.page_lyrics)
+        }
+    }
+}
+
+/** A small dot for a page of [RecordPager]; the one for the page shown is brighter. */
+@Composable
+private fun PageDot(selected: Boolean, label: Int) {
+    val description = stringResource(label)
+    val color = if (selected) {
+        MaterialTheme.colorScheme.onSurface
+    } else {
+        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
+    }
+    Box(Modifier.size(6.dp).background(color, CircleShape).semantics { contentDescription = description })
 }
 
 @Composable
