@@ -1,23 +1,22 @@
 package com.tranchihieu.offlinesing.feature.library
 
+import android.content.Context
 import android.content.Intent
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -47,17 +46,34 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
+import com.tranchihieu.offlinesing.core.data.model.Song
 import com.tranchihieu.offlinesing.core.ui.LocalBottomBarInset
 import com.tranchihieu.offlinesing.core.ui.formatDuration
 import com.tranchihieu.offlinesing.core.ui.R as UiR
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+/** The name a karaoke is saved and shared under: the song's name, then "karaoke". */
+internal fun karaokeFileName(title: String): String {
+    val name = title.replace(Regex("[\\\\/:*?\"<>|]"), "_").trim()
+    return "${name.ifEmpty { "Karaoke" }} karaoke.wav"
+}
+
+/** Copies a saved karaoke into the cache under the name it is shared with, which the receiving app shows. */
+private fun copyForSharing(context: Context, source: File, name: String): File {
+    val directory = File(context.cacheDir, "karaoke_share").apply { mkdirs() }
+    directory.listFiles().orEmpty().filter { it.name != name }.forEach { it.delete() }
+    return File(directory, name).also { source.copyTo(it, overwrite = true) }
+}
 
 @Composable
 internal fun KaraokeSavedList(
     items: List<SavedKaraokeItem>,
     reseparatingSongId: Long?,
+    separatingIds: Set<Long>,
+    librarySongs: List<Song>,
     actions: KaraokeTabActions?,
     modifier: Modifier = Modifier,
 ) {
@@ -65,6 +81,19 @@ internal fun KaraokeSavedList(
     val scope = rememberCoroutineScope()
     var pendingSave by remember { mutableStateOf<SavedKaraokeItem?>(null) }
     var modelPickFor by remember { mutableStateOf<SavedKaraokeItem?>(null) }
+    var choosing by remember { mutableStateOf(false) }
+
+    // Songs being separated to be listed, and the library songs that can still be added.
+    val separating = remember(librarySongs, separatingIds) {
+        librarySongs.filter { it.id in separatingIds }
+    }
+    val candidates = remember(librarySongs, items, separatingIds) {
+        librarySongs.filter { song -> song.id !in separatingIds && items.none { it.songId == song.id } }
+    }
+
+    val savedToFolder = stringResource(R.string.karaoke_saved_to_folder)
+    val saveFailed = stringResource(R.string.karaoke_save_failed)
+    val shareTitle = stringResource(R.string.karaoke_share)
 
     val createDoc = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("audio/wav"),
@@ -81,35 +110,43 @@ internal fun KaraokeSavedList(
                         } ?: error("Cannot open destination")
                     }.isSuccess
                 }
-                val msg = if (ok) {
-                    context.getString(R.string.karaoke_saved_to_folder)
-                } else {
-                    context.getString(R.string.karaoke_save_failed)
-                }
-                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, if (ok) savedToFolder else saveFailed, Toast.LENGTH_SHORT).show()
             }
         }
-    }
-
-    if (items.isEmpty()) {
-        Column(
-            modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(32.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(
-                text = stringResource(R.string.karaoke_saved_empty),
-                style = MaterialTheme.typography.bodyLarge,
-                textAlign = TextAlign.Center,
-            )
-        }
-        return
     }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = LocalBottomBarInset.current),
     ) {
+        item(key = "choose") {
+            ListItem(
+                modifier = Modifier.clickable(enabled = actions != null) { choosing = true },
+                leadingContent = { Icon(painterResource(R.drawable.ic_add), contentDescription = null) },
+            ) {
+                Text(stringResource(R.string.karaoke_add))
+            }
+        }
+        items(separating, key = { "separating-${it.id}" }) { song ->
+            ListItem(
+                supportingContent = { Text(stringResource(R.string.karaoke_reseparating), maxLines = 1) },
+                trailingContent = {
+                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                },
+            ) {
+                Text(song.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        if (items.isEmpty() && separating.isEmpty()) {
+            item(key = "empty") {
+                Text(
+                    text = stringResource(R.string.karaoke_saved_empty),
+                    style = MaterialTheme.typography.bodyLarge,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(32.dp),
+                )
+            }
+        }
         items(items, key = { it.songId }) { item ->
             val place = remember { arrayOfNulls<LayoutCoordinates>(1) }
             val busy = reseparatingSongId == item.songId
@@ -153,29 +190,28 @@ internal fun KaraokeSavedList(
                             onReseparate = { modelPickFor = item },
                             onDownload = {
                                 pendingSave = item
-                                val safeTitle = item.title.replace(Regex("[\\\\/:*?\"<>|]"), "_")
-                                createDoc.launch("$safeTitle ($modelName - 0% Mic).wav")
+                                createDoc.launch(karaokeFileName(item.title))
                             },
                             onShare = {
                                 val file = item.file
                                 if (file != null && file.exists()) {
-                                    val uri = FileProvider.getUriForFile(
-                                        context,
-                                        "${context.packageName}.fileprovider",
-                                        file,
-                                    )
-                                    val sendIntent = Intent(Intent.ACTION_SEND).apply {
-                                        type = "audio/wav"
-                                        putExtra(Intent.EXTRA_STREAM, uri)
-                                        putExtra(Intent.EXTRA_SUBJECT, item.title)
-                                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                    scope.launch {
+                                        val shared = withContext(Dispatchers.IO) {
+                                            copyForSharing(context, file, karaokeFileName(item.title))
+                                        }
+                                        val uri = FileProvider.getUriForFile(
+                                            context,
+                                            "${context.packageName}.fileprovider",
+                                            shared,
+                                        )
+                                        val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                                            type = "audio/wav"
+                                            putExtra(Intent.EXTRA_STREAM, uri)
+                                            putExtra(Intent.EXTRA_SUBJECT, item.title)
+                                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                        }
+                                        context.startActivity(Intent.createChooser(sendIntent, shareTitle))
                                     }
-                                    context.startActivity(
-                                        Intent.createChooser(
-                                            sendIntent,
-                                            context.getString(R.string.karaoke_share),
-                                        ),
-                                    )
                                 }
                             },
                             onDelete = { actions?.delete?.invoke(item) },
@@ -188,6 +224,17 @@ internal fun KaraokeSavedList(
         }
     }
 
+    if (choosing) {
+        SongChoiceDialog(
+            songs = candidates,
+            onDismiss = { choosing = false },
+            onPick = { song ->
+                choosing = false
+                actions?.add?.invoke(song)
+            },
+        )
+    }
+
     modelPickFor?.let { target ->
         ModelPickerDialog(
             currentModelKey = target.modelKey,
@@ -198,6 +245,46 @@ internal fun KaraokeSavedList(
             },
         )
     }
+}
+
+@Composable
+private fun SongChoiceDialog(
+    songs: List<Song>,
+    onDismiss: () -> Unit,
+    onPick: (Song) -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.karaoke_add_title)) },
+        text = {
+            if (songs.isEmpty()) {
+                Text(stringResource(R.string.karaoke_add_none))
+            } else {
+                LazyColumn(modifier = Modifier.height(420.dp)) {
+                    items(songs, key = { it.id }) { song ->
+                        ListItem(
+                            modifier = Modifier.clickable { onPick(song) },
+                            supportingContent = {
+                                Text(
+                                    text = song.artist.ifEmpty { stringResource(UiR.string.unknown_artist) },
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            },
+                        ) {
+                            Text(song.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(android.R.string.cancel))
+            }
+        },
+    )
 }
 
 @Composable

@@ -10,7 +10,9 @@ import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
 import androidx.core.content.ContextCompat
+import com.tranchihieu.offlinesing.core.data.contentUri
 import com.tranchihieu.offlinesing.core.data.db.SongDao
+import com.tranchihieu.offlinesing.core.data.model.Song
 import com.tranchihieu.offlinesing.core.data.settings.KaraokePreferences
 import com.tranchihieu.offlinesing.core.data.settings.KaraokeStore
 import com.tranchihieu.offlinesing.separation.Model
@@ -143,6 +145,11 @@ class Karaoke @Inject constructor(
     private val mutableReseparating = MutableStateFlow<Long?>(null)
     val reseparating: StateFlow<Long?> = mutableReseparating.asStateFlow()
     private var reseparateJob: Job? = null
+
+    private val mutableAdding = MutableStateFlow<Set<Long>>(emptySet())
+
+    /** The songs chosen from the library that are being separated to be listed in the karaoke tab. */
+    val adding: StateFlow<Set<Long>> = mutableAdding.asStateFlow()
 
     /** Whether a voice is being taken out of what is playing. */
     val removing: StateFlow<Boolean> = voices.removing
@@ -492,6 +499,10 @@ class Karaoke @Inject constructor(
                             busy = null
                             false
                         }
+                        // A voice made before, and not listed yet, is listed now because it was asked for.
+                        if (kept && songId in mutableAdding.value && savedStore?.find(songId, version, use.key) == null) {
+                            saveToList(track, version, use, uri)
+                        }
                     } while (!kept)
                 } catch (cancelled: CancellationException) {
                     throw cancelled
@@ -516,6 +527,23 @@ class Karaoke @Inject constructor(
                 if (mutableReseparating.value == saved.songId) {
                     mutableReseparating.value = null
                 }
+            }
+        }
+    }
+
+    /**
+     * Separates a song chosen from the library with the model in settings, and lists it in the karaoke
+     * tab once it is done. A song that is listed already, or is being separated, is left alone.
+     */
+    fun addToList(song: Song) {
+        if (savedStore == null || song.id in mutableAdding.value) return
+        if (saved.value.any { it.songId == song.id }) return
+        mutableAdding.update { it + song.id }
+        scope.launch {
+            try {
+                prepare(song.id, song.dateModifiedSec, song.contentUri, mutableSettings.value.model, fromMs = 0L)
+            } finally {
+                mutableAdding.update { it - song.id }
             }
         }
     }
@@ -691,28 +719,39 @@ class Karaoke @Inject constructor(
         }
         val finished = voiceFile(track.songId, version, model.key)
         check(File(finished.path + ".part").renameTo(finished)) { "Could not name $finished" }
-        if (savedStore != null && (mutableSettings.value.enabled || mutableReseparating.value == track.songId)) {
-            val song = songDao?.getById(track.songId)
-            val title = song?.title?.takeIf { it.isNotBlank() } ?: uri.lastPathSegment ?: "Karaoke"
-            val artist = song?.artist.orEmpty()
-            val album = song?.album.orEmpty()
-            val durationMs = song?.durationMs ?: (track.frames * 1000L / track.rate)
-            savedStore.saveFromMixAndVoice(
-                songId = track.songId,
-                version = version,
-                title = title,
-                artist = artist,
-                album = album,
-                durationMs = durationMs,
-                uri = uri,
-                modelKey = model.key,
-                rate = track.rate,
-                frames = track.frames,
-                mix = track.mix,
-                voice = track.voice,
-            )
+        if (savedStore != null && (
+                mutableSettings.value.enabled ||
+                    mutableReseparating.value == track.songId ||
+                    track.songId in mutableAdding.value
+                )
+        ) {
+            saveToList(track, version, model, uri)
         }
         return true
+    }
+
+    /** Lists a song whose voice is made as its 0%-mic instrumental, in the karaoke tab. */
+    private suspend fun saveToList(track: VoiceTrack, version: Long, model: Model, uri: Uri) {
+        val store = savedStore ?: return
+        val song = songDao?.getById(track.songId)
+        val title = song?.title?.takeIf { it.isNotBlank() } ?: uri.lastPathSegment ?: "Karaoke"
+        val artist = song?.artist.orEmpty()
+        val album = song?.album.orEmpty()
+        val durationMs = song?.durationMs ?: (track.frames * 1000L / track.rate)
+        store.saveFromMixAndVoice(
+            songId = track.songId,
+            version = version,
+            title = title,
+            artist = artist,
+            album = album,
+            durationMs = durationMs,
+            uri = uri,
+            modelKey = model.key,
+            rate = track.rate,
+            frames = track.frames,
+            mix = track.mix,
+            voice = track.voice,
+        )
     }
 
     /** The runtime reads models from files, and assets are not files. */

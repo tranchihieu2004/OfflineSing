@@ -19,6 +19,7 @@ fun NavGraphBuilder.libraryGraph(
     actions: SongActions,
     savedKaraoke: List<SavedKaraokeItem> = emptyList(),
     reseparatingSongId: Long? = null,
+    karaokeSeparating: Set<Long> = emptySet(),
     karaokeActions: KaraokeTabActions? = null,
 ) {
     composable(LIBRARY_ROUTE) {
@@ -28,6 +29,7 @@ fun NavGraphBuilder.libraryGraph(
             actions = actions,
             savedKaraoke = savedKaraoke,
             reseparatingSongId = reseparatingSongId,
+            karaokeSeparating = karaokeSeparating,
             karaokeActions = karaokeActions,
             onOpenGroup = { type, group ->
                 // Folder keys contain slashes, so they are encoded into one path segment.

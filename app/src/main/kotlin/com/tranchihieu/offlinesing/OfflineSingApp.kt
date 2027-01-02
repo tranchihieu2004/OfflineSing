@@ -38,6 +38,7 @@ fun OfflineSingApp() {
         val libraryState by library.library.collectAsStateWithLifecycle()
         val savedList by player.savedKaraoke.collectAsStateWithLifecycle()
         val reseparatingSongId by player.reseparatingSongId.collectAsStateWithLifecycle()
+        val karaokeAdding by player.karaokeAdding.collectAsStateWithLifecycle()
         val savedItems = remember(savedList, player) {
             savedList.map {
                 SavedKaraokeItem(
@@ -81,6 +82,7 @@ fun OfflineSingApp() {
                         delete = { item ->
                             player.deleteSavedKaraoke(item.songId)
                         },
+                        add = player::addKaraoke,
                     )
                 }
                 NavHost(navigation, startDestination = LIBRARY_ROUTE, modifier = modifier) {
@@ -90,6 +92,7 @@ fun OfflineSingApp() {
                         actions = actions,
                         savedKaraoke = savedItems,
                         reseparatingSongId = reseparatingSongId,
+                        karaokeSeparating = karaokeAdding,
                         karaokeActions = karaokeActions,
                     )
                 }

@@ -56,7 +56,10 @@
     <string name="settings_prepare_ahead">Tách sẵn khi đang nghe</string>
     <string name="settings_prepare_ahead_note" formatted="false">Bấm micro là có tác dụng ngay. Tốn pin hơn. Kéo giọng lên 100% thì dừng tách cho đến khi bấm micro lại.</string>
 
-    <string name="karaoke_saved_empty">Chưa có bài hát nào được tách karaoke.\nHãy bật Karaoke khi nghe nhạc để tự động lưu bản không lời (0% micro) tại đây.</string>
+    <string name="karaoke_saved_empty">Chưa có bài hát nào được tách karaoke.\nBấm dòng Thêm bài hát phía trên, hoặc bật Karaoke khi nghe nhạc để tự động lưu bản không lời (0% micro) tại đây.</string>
+    <string name="karaoke_add">Thêm bài hát để tách</string>
+    <string name="karaoke_add_title">Chọn bài hát</string>
+    <string name="karaoke_add_none">Mọi bài hát trong thư viện đã có ở đây.</string>
     <string name="karaoke_reseparate">Chạy lại với model khác</string>
     <string name="karaoke_pick_model">Chọn model tách giọng</string>
     <string name="karaoke_reseparate_confirm">Tách lại</string>

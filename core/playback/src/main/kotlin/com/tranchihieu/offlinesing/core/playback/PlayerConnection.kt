@@ -99,6 +99,10 @@ class PlayerConnection @Inject internal constructor(
     /** Replaces the queue with [songs] and starts at [startIndex]. */
     val savedKaraoke: StateFlow<List<SavedKaraoke>> = karaoke.saved
     val reseparatingSongId: StateFlow<Long?> = karaoke.reseparating
+    val karaokeAdding: StateFlow<Set<Long>> = karaoke.adding
+
+    /** Separates a song chosen in the karaoke tab and lists it there. */
+    fun addKaraoke(song: Song) = karaoke.addToList(song)
 
     fun playSavedKaraoke(saved: SavedKaraoke, librarySongs: List<Song>) {
         val song = librarySongs.firstOrNull { it.id == saved.songId } ?: Song(

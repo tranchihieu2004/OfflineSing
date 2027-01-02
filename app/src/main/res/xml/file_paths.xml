@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
     <files-path name="karaoke_saved" path="karaoke_saved/" />
+    <cache-path name="karaoke_share" path="karaoke_share/" />
 </paths>

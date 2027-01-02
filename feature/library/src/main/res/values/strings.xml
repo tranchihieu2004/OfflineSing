@@ -57,7 +57,10 @@
     <string name="settings_prepare_ahead">Separate in advance</string>
     <string name="settings_prepare_ahead_note" formatted="false">The microphone answers at once. Uses more battery. Turning the voice up to 100% stops separating until the microphone is tapped again.</string>
 
-    <string name="karaoke_saved_empty">No separated karaoke songs yet.\nTurn on Karaoke while playing a song to save its 0% mic instrumental here.</string>
+    <string name="karaoke_saved_empty">No separated karaoke songs yet.\nAdd a song with the row above, or turn on Karaoke while playing a song to save its 0% mic instrumental here.</string>
+    <string name="karaoke_add">Add a song to separate</string>
+    <string name="karaoke_add_title">Choose a song</string>
+    <string name="karaoke_add_none">Every song in the library is already here.</string>
     <string name="karaoke_reseparate">Re-separate with another model</string>
     <string name="karaoke_pick_model">Choose separation model</string>
     <string name="karaoke_reseparate_confirm">Separate</string>

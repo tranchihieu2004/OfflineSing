@@ -28,4 +28,6 @@ class KaraokeTabActions(
     val play: (SavedKaraokeItem, Rect?) -> Unit,
     val reseparate: (SavedKaraokeItem, String) -> Unit,
     val delete: (SavedKaraokeItem) -> Unit,
+    /** Separates a song chosen from the library and lists it in the tab. */
+    val add: (Song) -> Unit,
 )

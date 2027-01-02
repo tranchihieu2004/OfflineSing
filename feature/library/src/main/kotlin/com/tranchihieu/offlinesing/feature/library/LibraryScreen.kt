@@ -47,6 +47,7 @@ internal fun LibraryScreen(
     actions: SongActions,
     savedKaraoke: List<SavedKaraokeItem> = emptyList(),
     reseparatingSongId: Long? = null,
+    karaokeSeparating: Set<Long> = emptySet(),
     karaokeActions: KaraokeTabActions? = null,
     onOpenGroup: (GroupType, SongGroup) -> Unit,
     onOpenSettings: () -> Unit,
@@ -87,6 +88,8 @@ internal fun LibraryScreen(
                     tab == LibraryTab.KARAOKE -> KaraokeSavedList(
                         items = savedKaraoke,
                         reseparatingSongId = reseparatingSongId,
+                        separatingIds = karaokeSeparating,
+                        librarySongs = state.content.songs,
                         actions = karaokeActions,
                     )
 
