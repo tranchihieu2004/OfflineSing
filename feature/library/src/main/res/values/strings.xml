@@ -61,6 +61,13 @@
     <string name="karaoke_add">Add a song to separate</string>
     <string name="karaoke_add_title">Choose a song</string>
     <string name="karaoke_add_none">Every song in the library is already here.</string>
+    <string name="karaoke_job_waiting">Waiting for its turn</string>
+    <string name="karaoke_job_running">Separating • %1$d%%</string>
+    <string name="karaoke_job_stopped">Stopped</string>
+    <string name="karaoke_job_paused">Stopped • %1$d%%</string>
+    <string name="karaoke_stop">Stop</string>
+    <string name="karaoke_resume">Resume</string>
+    <string name="karaoke_cancel">Delete</string>
     <string name="karaoke_reseparate">Re-separate with another model</string>
     <string name="karaoke_pick_model">Choose separation model</string>
     <string name="karaoke_reseparate_confirm">Separate</string>

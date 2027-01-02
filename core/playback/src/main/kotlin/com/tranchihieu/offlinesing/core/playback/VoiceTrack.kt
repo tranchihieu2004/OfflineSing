@@ -43,6 +43,9 @@ internal class VoiceTrack(
 
     val complete: Boolean get() = (0 until pieces).all { done[it] != 0 }
 
+    /** How much of the song is made, in percent. */
+    val progress: Int get() = (0 until pieces).count { done[it] != 0 } * 100 / pieces
+
     fun piece(frame: Int): Int = (frame.toLong() * MODEL_RATE / rate / step).toInt()
 
     /** The first frame of [piece]; for the piece past the last, the end of the song. */

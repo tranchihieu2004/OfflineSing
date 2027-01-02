@@ -30,4 +30,9 @@ class KaraokeTabActions(
     val delete: (SavedKaraokeItem) -> Unit,
     /** Separates a song chosen from the library and lists it in the tab. */
     val add: (Song) -> Unit,
+    /** Stops a song being separated; what it made is kept and it can be resumed. */
+    val pause: (Long) -> Unit,
+    val resume: (Long) -> Unit,
+    /** Stops a song being separated and deletes what it made. */
+    val cancel: (Long) -> Unit,
 )

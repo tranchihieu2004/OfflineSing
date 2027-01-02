@@ -6,6 +6,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
+import com.tranchihieu.offlinesing.core.data.model.KaraokeJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 
 const val LIBRARY_ROUTE = "library"
 private const val ROUTE_SETTINGS = "settings"
@@ -19,17 +22,19 @@ fun NavGraphBuilder.libraryGraph(
     actions: SongActions,
     savedKaraoke: List<SavedKaraokeItem> = emptyList(),
     reseparatingSongId: Long? = null,
-    karaokeSeparating: Set<Long> = emptySet(),
+    // A flow, not a value: the graph is built once, so the screen must read the latest jobs itself.
+    karaokeJobs: StateFlow<List<KaraokeJob>> = MutableStateFlow(emptyList()),
     karaokeActions: KaraokeTabActions? = null,
 ) {
     composable(LIBRARY_ROUTE) {
         val library by viewModel.library.collectAsStateWithLifecycle()
+        val jobs by karaokeJobs.collectAsStateWithLifecycle()
         LibraryScreen(
             state = library,
             actions = actions,
             savedKaraoke = savedKaraoke,
             reseparatingSongId = reseparatingSongId,
-            karaokeSeparating = karaokeSeparating,
+            karaokeJobs = jobs,
             karaokeActions = karaokeActions,
             onOpenGroup = { type, group ->
                 // Folder keys contain slashes, so they are encoded into one path segment.

@@ -12,6 +12,7 @@ import android.util.Log
 import androidx.core.content.ContextCompat
 import com.tranchihieu.offlinesing.core.data.contentUri
 import com.tranchihieu.offlinesing.core.data.db.SongDao
+import com.tranchihieu.offlinesing.core.data.model.KaraokeJob
 import com.tranchihieu.offlinesing.core.data.model.Song
 import com.tranchihieu.offlinesing.core.data.settings.KaraokePreferences
 import com.tranchihieu.offlinesing.core.data.settings.KaraokeStore
@@ -146,10 +147,18 @@ class Karaoke @Inject constructor(
     val reseparating: StateFlow<Long?> = mutableReseparating.asStateFlow()
     private var reseparateJob: Job? = null
 
-    private val mutableAdding = MutableStateFlow<Set<Long>>(emptySet())
+    private val mutableJobs = MutableStateFlow<List<KaraokeJob>>(emptyList())
 
-    /** The songs chosen from the library that are being separated to be listed in the karaoke tab. */
-    val adding: StateFlow<Set<Long>> = mutableAdding.asStateFlow()
+    /** The songs chosen from the library to be separated and listed, in order; paused ones included. */
+    val jobs: StateFlow<List<KaraokeJob>> = mutableJobs.asStateFlow()
+
+    /** The running separation of each song chosen, to stop or delete it. */
+    private val addJobs = HashMap<Long, Job>()
+
+    /** Why a running separation was cancelled, read when it ends. */
+    private val endings = HashMap<Long, Ending>()
+
+    private enum class Ending { PAUSE, DELETE }
 
     /** Whether a voice is being taken out of what is playing. */
     val removing: StateFlow<Boolean> = voices.removing
@@ -500,7 +509,7 @@ class Karaoke @Inject constructor(
                             false
                         }
                         // A voice made before, and not listed yet, is listed now because it was asked for.
-                        if (kept && songId in mutableAdding.value && savedStore?.find(songId, version, use.key) == null) {
+                        if (kept && isAdding(songId) && savedStore?.find(songId, version, use.key) == null) {
                             saveToList(track, version, use, uri)
                         }
                     } while (!kept)
@@ -536,20 +545,81 @@ class Karaoke @Inject constructor(
      * tab once it is done. A song that is listed already, or is being separated, is left alone.
      */
     fun addToList(song: Song) {
-        if (savedStore == null || song.id in mutableAdding.value) return
-        if (saved.value.any { it.songId == song.id }) return
-        mutableAdding.update { it + song.id }
-        scope.launch {
+        if (savedStore == null || saved.value.any { it.songId == song.id }) return
+        if (isAdding(song.id)) return
+        start(song)
+    }
+
+    /** Stops a song being separated for the list. What it made is kept, and it goes on when resumed. */
+    fun pauseAdd(songId: Long) {
+        val job = addJobs[songId] ?: return
+        endings[songId] = Ending.PAUSE
+        job.cancel()
+    }
+
+    /** Stops a song being separated for the list and deletes what was made of it. */
+    fun deleteAdd(songId: Long) {
+        val job = addJobs[songId]
+        if (job == null) {
+            mutableJobs.update { list -> list.filterNot { it.song.id == songId } }
+            forgetVoices(songId)
+            return
+        }
+        endings[songId] = Ending.DELETE
+        job.cancel()
+    }
+
+    /** Puts a paused song back in line, and goes on from what it made before. */
+    fun resumeAdd(songId: Long) {
+        val paused = mutableJobs.value.firstOrNull { it.song.id == songId && it.paused } ?: return
+        start(paused.song)
+    }
+
+    private fun start(song: Song) {
+        mutableJobs.update { list -> list.filterNot { it.song.id == song.id } + KaraokeJob(song, null, paused = false) }
+        addJobs[song.id] = scope.launch {
             try {
                 prepare(song.id, song.dateModifiedSec, song.contentUri, mutableSettings.value.model, fromMs = 0L)
             } finally {
-                mutableAdding.update { it - song.id }
+                addJobs.remove(song.id)
+                endAdd(song)
             }
+        }
+    }
+
+    /** Takes a song off the list of jobs when it ends, paused or deleted, or when it is listed. */
+    private fun endAdd(song: Song) {
+        when (endings.remove(song.id)) {
+            Ending.PAUSE -> mutableJobs.update { list ->
+                list.map { if (it.song.id == song.id) it.copy(paused = true) else it }
+            }
+            Ending.DELETE -> {
+                mutableJobs.update { list -> list.filterNot { it.song.id == song.id } }
+                forgetVoices(song.id)
+            }
+            null -> mutableJobs.update { list -> list.filterNot { it.song.id == song.id } }
+        }
+        busy?.takeIf { it.track.songId == song.id }?.let { busy = null }
+    }
+
+    /** Whether a song chosen is being separated now, and so will be listed when done. */
+    private fun isAdding(songId: Long): Boolean = mutableJobs.value.any { it.song.id == songId && !it.paused }
+
+    /** Shows how far a song chosen has got. */
+    private fun reportProgress(track: VoiceTrack) {
+        val percent = track.progress
+        mutableJobs.update { list ->
+            list.map { if (it.song.id == track.songId && !it.paused) it.copy(percent = percent) else it }
         }
     }
 
     fun deleteSaved(songId: Long) {
         savedStore?.delete(songId)
+        forgetVoices(songId)
+    }
+
+    /** Forgets what is kept in memory of a song's voice, and deletes the files made of it so far. */
+    private fun forgetVoices(songId: Long) {
         made.keys.filter { it.startsWith("$songId-") }.forEach { made.remove(it) }
         voices.keepOnly(voices.tracks.map { it.songId }.filter { it != songId }.toSet())
         directory.listFiles().orEmpty()
@@ -698,6 +768,7 @@ class Karaoke @Inject constructor(
                     samples[2 * i + 1] = clipped(right[i] * 32_768f)
                 }
                 track.write(index, samples)
+                reportProgress(track)
                 busy = null
                 val took = SystemClock.elapsedRealtime() - started
                 Log.d(TAG, "Piece $index of ${model.key} in $took ms")
@@ -722,7 +793,7 @@ class Karaoke @Inject constructor(
         if (savedStore != null && (
                 mutableSettings.value.enabled ||
                     mutableReseparating.value == track.songId ||
-                    track.songId in mutableAdding.value
+                    isAdding(track.songId)
                 )
         ) {
             saveToList(track, version, model, uri)

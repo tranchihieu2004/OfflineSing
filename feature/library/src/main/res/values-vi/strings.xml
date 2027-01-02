@@ -60,6 +60,13 @@
     <string name="karaoke_add">Thêm bài hát để tách</string>
     <string name="karaoke_add_title">Chọn bài hát</string>
     <string name="karaoke_add_none">Mọi bài hát trong thư viện đã có ở đây.</string>
+    <string name="karaoke_job_waiting">Đang chờ đến lượt</string>
+    <string name="karaoke_job_running">Đang tách • %1$d%%</string>
+    <string name="karaoke_job_stopped">Đã dừng</string>
+    <string name="karaoke_job_paused">Đã dừng • %1$d%%</string>
+    <string name="karaoke_stop">Dừng</string>
+    <string name="karaoke_resume">Tiếp tục</string>
+    <string name="karaoke_cancel">Xoá</string>
     <string name="karaoke_reseparate">Chạy lại với model khác</string>
     <string name="karaoke_pick_model">Chọn model tách giọng</string>
     <string name="karaoke_reseparate_confirm">Tách lại</string>

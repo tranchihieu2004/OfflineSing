@@ -23,6 +23,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -46,6 +47,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
+import com.tranchihieu.offlinesing.core.data.model.KaraokeJob
 import com.tranchihieu.offlinesing.core.data.model.Song
 import com.tranchihieu.offlinesing.core.ui.LocalBottomBarInset
 import com.tranchihieu.offlinesing.core.ui.formatDuration
@@ -72,7 +74,7 @@ private fun copyForSharing(context: Context, source: File, name: String): File {
 internal fun KaraokeSavedList(
     items: List<SavedKaraokeItem>,
     reseparatingSongId: Long?,
-    separatingIds: Set<Long>,
+    jobs: List<KaraokeJob>,
     librarySongs: List<Song>,
     actions: KaraokeTabActions?,
     modifier: Modifier = Modifier,
@@ -83,12 +85,9 @@ internal fun KaraokeSavedList(
     var modelPickFor by remember { mutableStateOf<SavedKaraokeItem?>(null) }
     var choosing by remember { mutableStateOf(false) }
 
-    // Songs being separated to be listed, and the library songs that can still be added.
-    val separating = remember(librarySongs, separatingIds) {
-        librarySongs.filter { it.id in separatingIds }
-    }
-    val candidates = remember(librarySongs, items, separatingIds) {
-        librarySongs.filter { song -> song.id !in separatingIds && items.none { it.songId == song.id } }
+    // The library songs that can still be added: not listed, and not in the list of jobs.
+    val candidates = remember(librarySongs, items, jobs) {
+        librarySongs.filter { song -> jobs.none { it.song.id == song.id } && items.none { it.songId == song.id } }
     }
 
     val savedToFolder = stringResource(R.string.karaoke_saved_to_folder)
@@ -127,17 +126,10 @@ internal fun KaraokeSavedList(
                 Text(stringResource(R.string.karaoke_add))
             }
         }
-        items(separating, key = { "separating-${it.id}" }) { song ->
-            ListItem(
-                supportingContent = { Text(stringResource(R.string.karaoke_reseparating), maxLines = 1) },
-                trailingContent = {
-                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                },
-            ) {
-                Text(song.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
+        items(jobs, key = { "job-${it.song.id}" }) { job ->
+            KaraokeJobRow(job = job, actions = actions)
         }
-        if (items.isEmpty() && separating.isEmpty()) {
+        if (items.isEmpty() && jobs.isEmpty()) {
             item(key = "empty") {
                 Text(
                     text = stringResource(R.string.karaoke_saved_empty),
@@ -244,6 +236,54 @@ internal fun KaraokeSavedList(
                 actions?.reseparate?.invoke(target, modelKey)
             },
         )
+    }
+}
+
+/** A song being separated for the list: how far it has got, and stop, resume or delete it. */
+@Composable
+private fun KaraokeJobRow(job: KaraokeJob, actions: KaraokeTabActions?) {
+    val songId = job.song.id
+    val percent = job.percent
+    val status = when {
+        job.paused && percent != null -> stringResource(R.string.karaoke_job_paused, percent)
+        job.paused -> stringResource(R.string.karaoke_job_stopped)
+        percent == null -> stringResource(R.string.karaoke_job_waiting)
+        else -> stringResource(R.string.karaoke_job_running, percent)
+    }
+    ListItem(
+        supportingContent = {
+            Column {
+                Text(status, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (!job.paused) {
+                    if (percent != null) {
+                        LinearProgressIndicator(
+                            progress = { percent / 100f },
+                            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                        )
+                    } else {
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+                    }
+                }
+            }
+        },
+        trailingContent = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (job.paused) {
+                    TextButton(onClick = { actions?.resume?.invoke(songId) }, enabled = actions != null) {
+                        Text(stringResource(R.string.karaoke_resume))
+                    }
+                } else {
+                    TextButton(onClick = { actions?.pause?.invoke(songId) }, enabled = actions != null) {
+                        Text(stringResource(R.string.karaoke_stop))
+                    }
+                }
+                TextButton(onClick = { actions?.cancel?.invoke(songId) }, enabled = actions != null) {
+                    Text(stringResource(R.string.karaoke_cancel))
+                }
+            }
+        },
+    ) {
+        Text(job.song.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

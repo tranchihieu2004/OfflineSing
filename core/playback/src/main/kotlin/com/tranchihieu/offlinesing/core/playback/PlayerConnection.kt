@@ -11,6 +11,7 @@ import androidx.media3.common.util.Util
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
+import com.tranchihieu.offlinesing.core.data.model.KaraokeJob
 import com.tranchihieu.offlinesing.core.data.model.Song
 import com.tranchihieu.offlinesing.core.data.settings.KaraokeStore
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -99,10 +100,16 @@ class PlayerConnection @Inject internal constructor(
     /** Replaces the queue with [songs] and starts at [startIndex]. */
     val savedKaraoke: StateFlow<List<SavedKaraoke>> = karaoke.saved
     val reseparatingSongId: StateFlow<Long?> = karaoke.reseparating
-    val karaokeAdding: StateFlow<Set<Long>> = karaoke.adding
+    val karaokeJobs: StateFlow<List<KaraokeJob>> = karaoke.jobs
 
     /** Separates a song chosen in the karaoke tab and lists it there. */
     fun addKaraoke(song: Song) = karaoke.addToList(song)
+
+    fun pauseKaraoke(songId: Long) = karaoke.pauseAdd(songId)
+
+    fun resumeKaraoke(songId: Long) = karaoke.resumeAdd(songId)
+
+    fun cancelKaraoke(songId: Long) = karaoke.deleteAdd(songId)
 
     fun playSavedKaraoke(saved: SavedKaraoke, librarySongs: List<Song>) {
         val song = librarySongs.firstOrNull { it.id == saved.songId } ?: Song(

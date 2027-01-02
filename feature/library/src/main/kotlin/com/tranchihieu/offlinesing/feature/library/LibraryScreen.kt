@@ -29,6 +29,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.tranchihieu.offlinesing.core.data.library.SongGroup
+import com.tranchihieu.offlinesing.core.data.model.KaraokeJob
 import kotlinx.coroutines.launch
 
 private enum class LibraryTab(val title: Int, val groupType: GroupType?) {
@@ -47,7 +48,7 @@ internal fun LibraryScreen(
     actions: SongActions,
     savedKaraoke: List<SavedKaraokeItem> = emptyList(),
     reseparatingSongId: Long? = null,
-    karaokeSeparating: Set<Long> = emptySet(),
+    karaokeJobs: List<KaraokeJob> = emptyList(),
     karaokeActions: KaraokeTabActions? = null,
     onOpenGroup: (GroupType, SongGroup) -> Unit,
     onOpenSettings: () -> Unit,
@@ -88,7 +89,7 @@ internal fun LibraryScreen(
                     tab == LibraryTab.KARAOKE -> KaraokeSavedList(
                         items = savedKaraoke,
                         reseparatingSongId = reseparatingSongId,
-                        separatingIds = karaokeSeparating,
+                        jobs = karaokeJobs,
                         librarySongs = state.content.songs,
                         actions = karaokeActions,
                     )
