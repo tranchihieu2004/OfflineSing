@@ -4,6 +4,7 @@ import android.app.PendingIntent
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -16,6 +17,7 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
 import com.tranchihieu.offlinesing.core.data.LibraryRepository
+import com.tranchihieu.offlinesing.core.data.UserSongsRepository
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.Job
@@ -37,6 +39,9 @@ class PlaybackService : MediaSessionService() {
 
     @Inject
     lateinit var repository: LibraryRepository
+
+    @Inject
+    lateinit var userSongs: UserSongsRepository
 
     @Inject
     internal lateinit var store: PlaybackStore
@@ -189,6 +194,12 @@ class PlaybackService : MediaSessionService() {
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             if (isPlaying) failuresInARow = 0
+        }
+
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            val songId = mediaItem?.songId ?: return
+            if (songId == 0L || !player.playWhenReady) return
+            scope.launch { userSongs.recordPlay(songId) }
         }
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {

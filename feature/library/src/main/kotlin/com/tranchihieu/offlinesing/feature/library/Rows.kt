@@ -37,9 +37,20 @@ import com.tranchihieu.offlinesing.core.ui.artwork
 import com.tranchihieu.offlinesing.core.ui.formatDuration
 import com.tranchihieu.offlinesing.core.ui.R as UiR
 
-/** Tapping a song plays this list from that song on. */
+/**
+ * Tapping a song plays this list from that song on. [favoriteIds] marks the favourites, and
+ * [onFavorite] is called with the new state when the menu changes one. [extraMenu] adds items to
+ * the menu of each song; the item calls its second argument to close the menu.
+ */
 @Composable
-internal fun SongList(songs: List<Song>, actions: SongActions, modifier: Modifier = Modifier) {
+internal fun SongList(
+    songs: List<Song>,
+    actions: SongActions,
+    favoriteIds: Set<Long>,
+    onFavorite: (Song, Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    extraMenu: (@Composable (Song, () -> Unit) -> Unit)? = null,
+) {
     LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = LocalBottomBarInset.current)) {
         itemsIndexed(songs, key = { _, song -> song.id }) { index, song ->
             // Kept so that the player can grow out of the row that was tapped.
@@ -47,6 +58,9 @@ internal fun SongList(songs: List<Song>, actions: SongActions, modifier: Modifie
             SongRow(
                 song = song,
                 actions = actions,
+                favorite = song.id in favoriteIds,
+                onFavorite = onFavorite,
+                extraMenu = extraMenu,
                 modifier = Modifier.onGloballyPositioned { place[0] = it }
                     .clickable { actions.play(songs, index, place[0]?.boundsInRoot()) },
             )
@@ -55,7 +69,14 @@ internal fun SongList(songs: List<Song>, actions: SongActions, modifier: Modifie
 }
 
 @Composable
-private fun SongRow(song: Song, actions: SongActions, modifier: Modifier = Modifier) {
+private fun SongRow(
+    song: Song,
+    actions: SongActions,
+    favorite: Boolean,
+    onFavorite: (Song, Boolean) -> Unit,
+    extraMenu: (@Composable (Song, () -> Unit) -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
     val artist = song.artist.ifEmpty { stringResource(UiR.string.unknown_artist) }
     ListItem(
         modifier = modifier,
@@ -64,7 +85,7 @@ private fun SongRow(song: Song, actions: SongActions, modifier: Modifier = Modif
         trailingContent = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(formatDuration(song.durationMs))
-                SongMenu(song, actions)
+                SongMenu(song, actions, favorite, onFavorite, extraMenu)
             }
         },
     ) {
@@ -73,7 +94,13 @@ private fun SongRow(song: Song, actions: SongActions, modifier: Modifier = Modif
 }
 
 @Composable
-private fun SongMenu(song: Song, actions: SongActions) {
+private fun SongMenu(
+    song: Song,
+    actions: SongActions,
+    favorite: Boolean,
+    onFavorite: (Song, Boolean) -> Unit,
+    extraMenu: (@Composable (Song, () -> Unit) -> Unit)?,
+) {
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true }) {
@@ -97,6 +124,20 @@ private fun SongMenu(song: Song, actions: SongActions) {
                     actions.addToQueue(song)
                 },
             )
+            DropdownMenuItem(
+                text = {
+                    Text(
+                        stringResource(
+                            if (favorite) R.string.favorite_remove else R.string.favorite_add,
+                        ),
+                    )
+                },
+                onClick = {
+                    open = false
+                    onFavorite(song, !favorite)
+                },
+            )
+            extraMenu?.invoke(song) { open = false }
         }
     }
 }

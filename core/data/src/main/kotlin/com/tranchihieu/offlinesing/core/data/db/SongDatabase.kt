@@ -6,6 +6,10 @@ import androidx.room.Query
 import androidx.room.RoomDatabase
 import androidx.room.Transaction
 import androidx.room.Upsert
+import com.tranchihieu.offlinesing.core.data.model.Favorite
+import com.tranchihieu.offlinesing.core.data.model.PlayStat
+import com.tranchihieu.offlinesing.core.data.model.Playlist
+import com.tranchihieu.offlinesing.core.data.model.PlaylistEntry
 import com.tranchihieu.offlinesing.core.data.model.Song
 import kotlinx.coroutines.flow.Flow
 
@@ -36,7 +40,9 @@ interface SongDao {
     }
 }
 
-@Database(entities = [Song::class], version = 1)
+@Database(entities = [Song::class, Favorite::class, PlayStat::class, Playlist::class, PlaylistEntry::class], version = 3)
 abstract class SongDatabase : RoomDatabase() {
     abstract fun songDao(): SongDao
+    abstract fun userSongDao(): UserSongDao
+    abstract fun playlistDao(): PlaylistDao
 }

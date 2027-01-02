@@ -16,6 +16,7 @@ fun song(
     folder: String = "Music",
     volume: String = "external_primary",
     dateModifiedSec: Long = 100,
+    dateAddedSec: Long = 1,
 ) = Song(
     id = id,
     title = title,
@@ -33,6 +34,6 @@ fun song(
     folder = folder,
     displayName = "$title.mp3",
     sizeBytes = 1,
-    dateAddedSec = 1,
+    dateAddedSec = dateAddedSec,
     dateModifiedSec = dateModifiedSec,
 )

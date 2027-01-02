@@ -77,4 +77,38 @@
     <string name="karaoke_delete">Delete</string>
     <string name="karaoke_saved_to_folder">Saved to folder</string>
     <string name="karaoke_save_failed">Could not save file</string>
+
+    <string name="search_open">Search</string>
+    <string name="search_close">Close search</string>
+    <string name="search_hint">Title, artist or album</string>
+    <string name="search_no_match">No results for %1$s</string>
+    <string name="sort_by">Sort by</string>
+    <string name="sort_title">Title</string>
+    <string name="sort_artist">Artist</string>
+    <string name="sort_album">Album</string>
+    <string name="sort_added">Date added</string>
+
+    <string name="collection_all">All</string>
+    <string name="collection_favorites">Favorites</string>
+    <string name="collection_recent">Recently played</string>
+    <string name="collection_most_played">Most played</string>
+    <string name="collection_favorites_empty">No favorites yet.\nChoose Add to favorites in a song\'s menu.</string>
+    <string name="collection_recent_empty">No song has been played yet.</string>
+    <string name="collection_most_played_empty">Songs appear here after they have been played.</string>
+    <string name="favorite_add">Add to favorites</string>
+    <string name="favorite_remove">Remove from favorites</string>
+
+    <string name="tab_playlists">Playlists</string>
+    <string name="dialog_cancel">Cancel</string>
+    <string name="playlists_new">New playlist</string>
+    <string name="playlists_name_hint">Playlist name</string>
+    <string name="playlists_create">Create</string>
+    <string name="playlists_empty">No playlists yet. Make one above, then add songs from a song\'s menu.</string>
+    <string name="playlists_gone">This playlist was deleted.</string>
+    <string name="playlist_empty_songs">This playlist is empty.\nAdd songs from the menu of a song.</string>
+    <string name="playlist_play">Play playlist</string>
+    <string name="playlist_delete">Delete playlist</string>
+    <string name="playlist_delete_confirm">Delete this playlist? The songs stay on the phone.</string>
+    <string name="playlist_remove_song">Remove from playlist</string>
+    <string name="song_add_to_playlist">Add to playlist</string>
 </resources>

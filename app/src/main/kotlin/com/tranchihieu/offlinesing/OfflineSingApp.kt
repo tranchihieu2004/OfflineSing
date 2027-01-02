@@ -67,11 +67,11 @@ fun OfflineSingApp() {
                         addToQueue = player::addToQueue,
                     )
                 }
-                val karaokeActions = remember(player, openPlayer, savedList, libraryState.content.songs) {
+                val karaokeActions = remember(player, openPlayer, savedList, libraryState.content.library) {
                     KaraokeTabActions(
                         play = { item, from ->
                             val saved = savedList.firstOrNull { it.songId == item.songId } ?: return@KaraokeTabActions
-                            player.playSavedKaraoke(saved, libraryState.content.songs)
+                            player.playSavedKaraoke(saved, libraryState.content.library)
                             openPlayer(from)
                         },
                         reseparate = { item, modelKey ->

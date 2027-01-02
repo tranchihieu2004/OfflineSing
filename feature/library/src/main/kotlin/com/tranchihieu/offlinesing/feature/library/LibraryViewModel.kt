@@ -3,11 +3,19 @@ package com.tranchihieu.offlinesing.feature.library
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tranchihieu.offlinesing.core.data.LibraryRepository
+import com.tranchihieu.offlinesing.core.data.PlaylistRepository
+import com.tranchihieu.offlinesing.core.data.UserSongsRepository
+import com.tranchihieu.offlinesing.core.data.library.SongCollection
 import com.tranchihieu.offlinesing.core.data.library.SongGroup
+import com.tranchihieu.offlinesing.core.data.library.SongSort
 import com.tranchihieu.offlinesing.core.data.library.albumsOf
 import com.tranchihieu.offlinesing.core.data.library.artistsOf
 import com.tranchihieu.offlinesing.core.data.library.foldersOf
 import com.tranchihieu.offlinesing.core.data.library.genresOf
+import com.tranchihieu.offlinesing.core.data.library.inCollection
+import com.tranchihieu.offlinesing.core.data.library.matchingSongs
+import com.tranchihieu.offlinesing.core.data.model.PlayStat
+import com.tranchihieu.offlinesing.core.data.model.Playlist
 import com.tranchihieu.offlinesing.core.data.model.Song
 import com.tranchihieu.offlinesing.core.data.settings.AppearanceStore
 import com.tranchihieu.offlinesing.core.data.settings.KaraokePreferences
@@ -22,6 +30,7 @@ import android.content.Context
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -36,6 +45,11 @@ private const val STOP_TIMEOUT_MS = 5_000L
 enum class GroupType { ALBUM, ARTIST, GENRE, FOLDER }
 
 data class LibraryContent(
+    /** Every song the filters allow, whatever the search says. The karaoke tab picks from these. */
+    val library: List<Song> = emptyList(),
+    /** The songs that match the search. Albums, artists, genres and folders are built from them. */
+    val matched: List<Song> = emptyList(),
+    /** What the songs tab shows: the matches, narrowed to the chosen list and sorted. */
     val songs: List<Song> = emptyList(),
     val albums: List<SongGroup> = emptyList(),
     val artists: List<SongGroup> = emptyList(),
@@ -54,8 +68,15 @@ data class LibraryUiState(
     val loading: Boolean = true,
     /** The device has music, but the user's filters hide every song. */
     val allHidden: Boolean = false,
+    /** The search text. The content holds only the songs that match it. */
+    val query: String = "",
+    val sort: SongSort = SongSort.TITLE,
+    val collection: SongCollection = SongCollection.ALL,
+    val favoriteIds: Set<Long> = emptySet(),
     val content: LibraryContent = LibraryContent(),
 )
+
+private data class Choice(val query: String, val sort: SongSort, val collection: SongCollection)
 
 /** A folder that holds music, with whether the user has hidden it. */
 data class FolderOption(val key: String, val path: String, val songCount: Int, val excluded: Boolean)
@@ -75,24 +96,52 @@ class LibraryViewModel @Inject constructor(
     private val settingsStore: LibrarySettingsStore,
     private val appearanceStore: AppearanceStore,
     private val karaokeStore: KaraokeStore,
+    private val userSongs: UserSongsRepository,
+    private val playlistRepository: PlaylistRepository,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
 
+    val playlists: StateFlow<List<Playlist>> = playlistRepository.playlists
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyList())
+
+    /** The songs of one playlist. Collected by the playlist screen while it is shown. */
+    fun playlistSongs(playlistId: Long): Flow<List<Song>> =
+        playlistRepository.songs(playlistId, repository.allSongs)
+
     private val syncedOnce = MutableStateFlow(false)
+    private val query = MutableStateFlow("")
+    private val sort = MutableStateFlow(SongSort.TITLE)
+    private val collection = MutableStateFlow(SongCollection.ALL)
     private var syncJob: Job? = null
 
+    private val choice: Flow<Choice> = combine(query, sort, collection) { text, order, list ->
+        Choice(text, order, list)
+    }
+
+    private val userMarks: Flow<Pair<Set<Long>, List<PlayStat>>> =
+        combine(userSongs.favoriteIds, userSongs.stats) { favorites, stats -> favorites to stats }
+
     val library: StateFlow<LibraryUiState> =
-        combine(repository.songs, repository.allSongs, syncedOnce) { songs, allSongs, synced ->
+        combine(repository.songs, repository.allSongs, syncedOnce, choice, userMarks) { visible, allSongs, synced, c, marks ->
+            val (favorites, stats) = marks
+            // Groups are built from the matching songs, so a search narrows albums, artists and genres too.
+            val matched = visible.matchingSongs(c.query)
             LibraryUiState(
                 // An empty database before the first scan is not yet an empty library.
                 loading = allSongs.isEmpty() && !synced,
-                allHidden = songs.isEmpty() && allSongs.isNotEmpty(),
+                allHidden = visible.isEmpty() && allSongs.isNotEmpty(),
+                query = c.query,
+                sort = c.sort,
+                collection = c.collection,
+                favoriteIds = favorites,
                 content = LibraryContent(
-                    songs = songs,
-                    albums = albumsOf(songs),
-                    artists = artistsOf(songs),
-                    genres = genresOf(songs),
-                    folders = foldersOf(songs),
+                    library = visible,
+                    matched = matched,
+                    songs = matched.inCollection(c.collection, favorites, stats, c.sort),
+                    albums = albumsOf(matched),
+                    artists = artistsOf(matched),
+                    genres = genresOf(matched),
+                    folders = foldersOf(matched),
                 ),
             )
         }
@@ -134,6 +183,43 @@ class LibraryViewModel @Inject constructor(
 
     fun rescan() {
         viewModelScope.launch { repository.sync() }
+    }
+
+    fun setQuery(text: String) {
+        query.value = text
+    }
+
+    fun setSort(order: SongSort) {
+        sort.value = order
+    }
+
+    fun setCollection(list: SongCollection) {
+        collection.value = list
+    }
+
+    fun setFavorite(song: Song, favorite: Boolean) {
+        viewModelScope.launch { userSongs.setFavorite(song.id, favorite) }
+    }
+
+    /** Makes a playlist with a name that is not blank. If [song] is given, it is the first song in it. */
+    fun createPlaylist(name: String, song: Song? = null) {
+        if (name.isBlank()) return
+        viewModelScope.launch {
+            val id = playlistRepository.create(name)
+            if (song != null) playlistRepository.addSongs(id, listOf(song.id))
+        }
+    }
+
+    fun addToPlaylist(playlistId: Long, songs: List<Song>) {
+        viewModelScope.launch { playlistRepository.addSongs(playlistId, songs.map { it.id }) }
+    }
+
+    fun removeFromPlaylist(playlistId: Long, song: Song) {
+        viewModelScope.launch { playlistRepository.removeSong(playlistId, song.id) }
+    }
+
+    fun deletePlaylist(playlistId: Long) {
+        viewModelScope.launch { playlistRepository.delete(playlistId) }
     }
 
     fun setThemeMode(mode: ThemeMode) {

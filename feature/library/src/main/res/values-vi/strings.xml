@@ -76,4 +76,38 @@
     <string name="karaoke_delete">Xoá bản tách</string>
     <string name="karaoke_saved_to_folder">Đã lưu vào thư mục</string>
     <string name="karaoke_save_failed">Không thể lưu file</string>
+
+    <string name="search_open">Tìm kiếm</string>
+    <string name="search_close">Đóng tìm kiếm</string>
+    <string name="search_hint">Tên bài, ca sĩ hoặc album</string>
+    <string name="search_no_match">Không có kết quả cho %1$s</string>
+    <string name="sort_by">Sắp xếp</string>
+    <string name="sort_title">Tên bài</string>
+    <string name="sort_artist">Ca sĩ</string>
+    <string name="sort_album">Album</string>
+    <string name="sort_added">Ngày thêm</string>
+
+    <string name="collection_all">Tất cả</string>
+    <string name="collection_favorites">Yêu thích</string>
+    <string name="collection_recent">Nghe gần đây</string>
+    <string name="collection_most_played">Nghe nhiều</string>
+    <string name="collection_favorites_empty">Chưa có bài yêu thích.\nChọn Thêm vào yêu thích trong menu của bài hát.</string>
+    <string name="collection_recent_empty">Chưa nghe bài nào.</string>
+    <string name="collection_most_played_empty">Bài hát sẽ hiện ở đây sau khi đã được nghe.</string>
+    <string name="favorite_add">Thêm vào yêu thích</string>
+    <string name="favorite_remove">Bỏ khỏi yêu thích</string>
+
+    <string name="tab_playlists">Danh sách phát</string>
+    <string name="dialog_cancel">Huỷ</string>
+    <string name="playlists_new">Tạo danh sách mới</string>
+    <string name="playlists_name_hint">Tên danh sách</string>
+    <string name="playlists_create">Tạo</string>
+    <string name="playlists_empty">Chưa có danh sách nào. Tạo ở trên, rồi thêm bài từ menu của bài hát.</string>
+    <string name="playlists_gone">Danh sách này đã bị xoá.</string>
+    <string name="playlist_empty_songs">Danh sách trống.\nThêm bài từ menu của bài hát.</string>
+    <string name="playlist_play">Phát danh sách</string>
+    <string name="playlist_delete">Xoá danh sách</string>
+    <string name="playlist_delete_confirm">Xoá danh sách này? Bài hát vẫn còn trên máy.</string>
+    <string name="playlist_remove_song">Bỏ khỏi danh sách</string>
+    <string name="song_add_to_playlist">Thêm vào danh sách</string>
 </resources>

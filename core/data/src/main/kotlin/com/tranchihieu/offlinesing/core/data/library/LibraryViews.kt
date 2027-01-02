@@ -16,7 +16,7 @@ data class SongGroup(
 )
 
 /** Orders text the way a Vietnamese reader expects, ignoring letter case. */
-private fun nameComparator(): Comparator<String> {
+internal fun nameComparator(): Comparator<String> {
     val collator = Collator.getInstance(Locale.forLanguageTag("vi")).apply {
         strength = Collator.SECONDARY
     }
