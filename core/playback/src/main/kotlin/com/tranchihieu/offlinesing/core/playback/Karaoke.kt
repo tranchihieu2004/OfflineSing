@@ -14,6 +14,7 @@ import com.tranchihieu.offlinesing.core.data.db.SongDao
 import com.tranchihieu.offlinesing.core.data.settings.KaraokePreferences
 import com.tranchihieu.offlinesing.core.data.settings.KaraokeStore
 import com.tranchihieu.offlinesing.separation.Model
+import com.tranchihieu.offlinesing.separation.npuSupported
 import com.tranchihieu.offlinesing.separation.Resampler
 import com.tranchihieu.offlinesing.separation.Segmenter
 import com.tranchihieu.offlinesing.separation.Stereo
@@ -61,7 +62,14 @@ data class KaraokeSettings(
     val retry: Int = 0,
     val switchedOff: Boolean = false,
     val waitForVoice: Boolean = true,
+    val processor: Processor = Processor.AUTO,
 )
+
+/** The processor the setting asks for. AUTO uses the graphics processor with the screen off. */
+enum class Processor { AUTO, CPU, GPU, NPU }
+
+/** The processor a model is running on now. */
+internal enum class Route { CPU, GPU, NPU }
 
 private const val TAG = "Karaoke"
 private const val THREADS = 4
@@ -71,6 +79,8 @@ private const val GPU_SPEED = 0.4
 
 // Seconds it takes to open a model on the graphics processor.
 private const val GPU_OPEN_S = 1.0
+// Until a piece has been made on the NPU, it is assumed to take this share of the song's time.
+private const val NPU_SPEED = 0.25
 // How long the screen must stay as it is before the model changes processor.
 private const val SCREEN_SETTLE_MS = 2_000L
 private const val CACHE_LIMIT_BYTES = 500L * 1024 * 1024
@@ -154,23 +164,48 @@ class Karaoke @Inject constructor(
     val slowed: StateFlow<Boolean> = mutableSlowed.asStateFlow()
 
     // By model and by whether it ran on the graphics processor.
-    private val speeds = ConcurrentHashMap<Pair<Model, Boolean>, Double>()
+    private val speeds = ConcurrentHashMap<Pair<Model, Route>, Double>()
 
     /** Tests about a model too slow for the phone keep it off the graphics processor. */
     internal var useGpu = true
 
-    /** Whether the model last opened runs on the graphics processor. */
+    /** The processor the model last opened runs on. */
     @Volatile
-    internal var onGpu = false
+    internal var route = Route.CPU
         private set
+
+    /** Whether the model last opened runs on the graphics processor. */
+    internal val onGpu: Boolean get() = route == Route.GPU
 
     // Set when the graphics processor could not do the work; the processor does it from then on.
     @Volatile
     private var gpuFailed = false
 
+    @Volatile
+    private var npuFailed = false
+
+    /** Tests can turn the NPU off. */
+    internal var useNpu = true
+
     private val assets by lazy { context.assets.list("models").orEmpty().toSet() }
 
     private fun gpuAvailable(model: Model) = useGpu && !gpuFailed && model.gpuFile in assets
+
+    private val npuDevice by lazy { npuSupported(context) }
+
+    private fun npuAvailable(model: Model) =
+        useNpu && !npuFailed && model.npuFile in assets && npuDevice
+
+    /** The processor the model should run on now, as the setting and the screen say. */
+    private fun routeWanted(model: Model): Route {
+        val choice = mutableSettings.value.processor
+        if (choice == Processor.NPU && npuAvailable(model)) return Route.NPU
+        return when (choice) {
+            Processor.CPU -> Route.CPU
+            Processor.GPU -> if (gpuAvailable(model)) Route.GPU else Route.CPU
+            Processor.AUTO, Processor.NPU -> if (gpuWanted(model)) Route.GPU else Route.CPU
+        }
+    }
 
     private val power by lazy { context.getSystemService(PowerManager::class.java) }
 
@@ -254,6 +289,7 @@ class Karaoke @Inject constructor(
                         model = chosen,
                         prepareAhead = saved.prepareAhead,
                         waitForVoice = saved.waitForVoice,
+                        processor = Processor.entries.firstOrNull { it.name == saved.processor } ?: Processor.AUTO,
                     )
                 }
             }
@@ -327,13 +363,14 @@ class Karaoke @Inject constructor(
         if (!wanted || durationMs <= 0 || mutableFailed.value == songId) return null
         val track = voices.tracks.firstOrNull { it.songId == songId }
         val model = modelOf(songId) ?: settings.model
-        val gpu = gpuAvailable(model)
-        val onProcessor = speeds[model to false] ?: assumedSpeed(model)
-        val onGraphics = speeds[model to true] ?: GPU_SPEED
+        val route = routeWanted(model)
+        val accelerated = route != Route.CPU
+        val onProcessor = speeds[model to Route.CPU] ?: assumedSpeed(model)
+        val onAccelerator = speeds[model to route] ?: if (route == Route.NPU) NPU_SPEED else GPU_SPEED
         // What it runs at once the song goes on, which is what the song has to be able to keep. Even a
         // model faster than the song has to make its first piece before anything is heard with the
         // voice down, so every model waits for its head start.
-        val speed = if (gpu && screenOff()) onGraphics else onProcessor
+        val speed = if (accelerated) onAccelerator else onProcessor
         var left = (durationMs - positionMs) / 1000.0
         var ready = 0.0
         var readyFrames = 0
@@ -356,11 +393,11 @@ class Karaoke @Inject constructor(
         val short = (needed - ready).coerceAtLeast(0.0)
         // While the song is held, the graphics processor makes what is missing, once the piece the
         // processor is at is done.
-        val seconds = if (gpu && making?.gpu != true) {
+        val seconds = if (accelerated && making?.gpu != true) {
             val rest = if (spent == null) 0.0 else (onProcessor * piece - spent).coerceAtLeast(0.0)
-            rest + GPU_OPEN_S + secondsToMake(short, onGraphics, piece, null, false)
+            rest + GPU_OPEN_S + secondsToMake(short, onAccelerator, piece, null, false)
         } else {
-            secondsToMake(short, if (gpu) onGraphics else speed, piece, spent, awaited)
+            secondsToMake(short, if (accelerated) onAccelerator else speed, piece, spent, awaited)
         }
         return Supply(ready, needed, ceil(seconds).toInt().coerceAtLeast(1))
     }
@@ -446,10 +483,10 @@ class Karaoke @Inject constructor(
                         val kept = track.complete || try {
                             fill(track, version, use, uri)
                         } catch (failure: Exception) {
-                            if (failure is CancellationException || !onGpu) throw failure
+                            if (failure is CancellationException || route == Route.CPU) throw failure
                             // It may give up part way; the processor goes on from where it got to.
-                            Log.w(TAG, "The graphics processor gave up on ${use.key}", failure)
-                            gpuFailed = true
+                            Log.w(TAG, "The ${route.name} gave up on ${use.key}", failure)
+                            if (route == Route.NPU) npuFailed = true else gpuFailed = true
                             busy = null
                             false
                         }
@@ -573,12 +610,28 @@ class Karaoke @Inject constructor(
         val toSong = Resampler(MODEL_RATE, track.rate)
         val total = ((track.frames.toLong() * MODEL_RATE + track.rate - 1) / track.rate).toInt()
         var started = SystemClock.elapsedRealtime()
-        onGpu = false
-        val gpu = gpuWanted(model)
-        model.open(unpack(model), THREADS, lowMemory = true, gpu = gpu).use { separator ->
-            onGpu = separator.onGpu
-            if (gpu && !onGpu) gpuFailed = true
-            val where = if (onGpu) "the graphics processor" else "the processor"
+        route = Route.CPU
+        val wanted = routeWanted(model)
+        model.open(
+            unpack(model),
+            THREADS,
+            lowMemory = true,
+            gpu = wanted == Route.GPU,
+            npu = wanted == Route.NPU,
+            context = context,
+        ).use { separator ->
+            route = when {
+                separator.onNpu -> Route.NPU
+                separator.onGpu -> Route.GPU
+                else -> Route.CPU
+            }
+            if (wanted == Route.NPU && route != Route.NPU) npuFailed = true
+            if (wanted == Route.GPU && route != Route.GPU) gpuFailed = true
+            val where = when (route) {
+                Route.NPU -> "the NPU"
+                Route.GPU -> "the graphics processor"
+                Route.CPU -> "the processor"
+            }
             Log.i(TAG, "Opened ${model.key} on $where in ${SystemClock.elapsedRealtime() - started} ms")
             val segmenter = Segmenter(separator, model.segmentSize, total) { from, length ->
                 val needed = toModel.inputFrames(from.toLong(), length)
@@ -597,13 +650,13 @@ class Karaoke @Inject constructor(
             while (true) {
                 coroutineContext.ensureActive()
                 // The screen or a hold may have changed which processor should be at work.
-                if (gpuWanted(model) != onGpu) {
+                if (routeWanted(model) != route) {
                     Log.i(TAG, "Reopening ${model.key}: the processor changes before the next piece")
                     return false
                 }
                 val index = track.next(lead) ?: break
                 started = SystemClock.elapsedRealtime()
-                busy = Busy(track, index, started, onGpu)
+                busy = Busy(track, index, started, route != Route.CPU)
                 val piece = segmenter.piece(index)
                 val first = track.firstFrame(index)
                 val count = track.firstFrame(index + 1) - first
@@ -619,8 +672,8 @@ class Karaoke @Inject constructor(
                 val took = SystemClock.elapsedRealtime() - started
                 Log.d(TAG, "Piece $index of ${model.key} in $took ms")
                 val sample = took.toDouble() / pieceMs
-                val speed = speeds[model to onGpu]?.let { it * 0.6 + sample * 0.4 } ?: sample
-                speeds[model to onGpu] = speed
+                val speed = speeds[model to route]?.let { it * 0.6 + sample * 0.4 } ?: sample
+                speeds[model to route] = speed
                 val patient = mutableSettings.value.waitForVoice
                 // A song that waits for its voice skips nothing: what is skipped would be waited for later.
                 lead = if (patient && speed > HEAVY) 0 else ((took + LEAD_SPARE_MS) * track.rate / 1000).toInt()
@@ -663,7 +716,11 @@ class Karaoke @Inject constructor(
     /** The runtime reads models from files, and assets are not files. */
     private fun unpack(model: Model): File {
         val directory = File(context.noBackupFilesDir, "models").apply { mkdirs() }
-        val names = (model.files + listOfNotNull(model.gpuFile?.takeIf { gpuAvailable(model) })).distinct()
+        val names = (
+            model.files +
+                listOfNotNull(model.gpuFile?.takeIf { gpuAvailable(model) }) +
+                listOfNotNull(model.npuFile?.takeIf { npuAvailable(model) })
+            ).distinct()
         for (name in names) {
             val file = File(directory, name)
             // Also right for a compressed asset, which has no file descriptor to ask.

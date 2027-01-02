@@ -45,7 +45,12 @@
     <string name="add_to_queue">Add to queue</string>
     <string name="more_options">More options</string>
     <string name="settings_karaoke">Vocal separation</string>
-    <string name="settings_karaoke_model_note">Spleeter is the lightest, Voc FT the heaviest. A change applies from the next song.</string>
+    <string name="settings_karaoke_model_note">Spleeter is the lightest, RoFormer the heaviest. A change applies from the next song.</string>
+    <string name="settings_processor">Processor</string>
+    <string name="processor_auto">Auto</string>
+    <string name="processor_cpu">CPU</string>
+    <string name="processor_gpu">GPU</string>
+    <string name="processor_npu">NPU</string>
     <string name="settings_too_slow">When the phone cannot keep up with the model</string>
     <string name="settings_wait">Wait, then play</string>
     <string name="settings_lighter">Use a lighter model</string>

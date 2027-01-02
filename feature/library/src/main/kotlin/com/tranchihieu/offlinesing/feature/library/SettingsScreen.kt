@@ -39,6 +39,14 @@ internal val KARAOKE_MODELS = listOf(
     "roformer" to "RoFormer",
 )
 
+// The processors by their keys; NPU is offered only on phones that have one.
+internal val KARAOKE_PROCESSORS = listOf(
+    "AUTO" to R.string.processor_auto,
+    "CPU" to R.string.processor_cpu,
+    "GPU" to R.string.processor_gpu,
+    "NPU" to R.string.processor_npu,
+)
+
 @Composable
 internal fun SettingsScreen(
     state: SettingsUiState,
@@ -47,6 +55,7 @@ internal fun SettingsScreen(
     onFolderExcluded: (String, Boolean) -> Unit,
     onRescan: () -> Unit,
     onKaraokeModel: (String) -> Unit,
+    onProcessor: (String) -> Unit,
     onPrepareAhead: (Boolean) -> Unit,
     onWaitForVoice: (Boolean) -> Unit,
     onBack: () -> Unit,
@@ -87,6 +96,30 @@ internal fun SettingsScreen(
                             onClick = { onKaraokeModel(key) },
                             label = { Text(name) },
                         )
+                    }
+                }
+            }
+            item {
+                Text(
+                    text = stringResource(R.string.settings_processor),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                )
+            }
+            item {
+                FlowRow(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    KARAOKE_PROCESSORS.forEach { (key, label) ->
+                        if (key != "NPU" || state.npuAvailable) {
+                            FilterChip(
+                                selected = state.karaoke.processor == key,
+                                onClick = { onProcessor(key) },
+                                label = { Text(stringResource(label)) },
+                            )
+                        }
                     }
                 }
             }

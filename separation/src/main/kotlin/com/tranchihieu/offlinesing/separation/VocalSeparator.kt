@@ -25,6 +25,9 @@ abstract class VocalSeparator : AutoCloseable {
     /** Whether the model runs on the graphics processor. */
     open val onGpu: Boolean get() = false
 
+    /** Whether the model runs on the NPU. */
+    open val onNpu: Boolean get() = false
+
     abstract fun vocals(mix: Stereo): Stereo
 
     internal fun OrtSession.runFloats(input: FloatBuffer, shape: LongArray, into: FloatArray) {

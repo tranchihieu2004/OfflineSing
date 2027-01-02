@@ -15,7 +15,10 @@ import com.tranchihieu.offlinesing.core.data.settings.KaraokeStore
 import com.tranchihieu.offlinesing.core.data.settings.LibrarySettings
 import com.tranchihieu.offlinesing.core.data.settings.LibrarySettingsStore
 import com.tranchihieu.offlinesing.core.data.settings.ThemeMode
+import com.tranchihieu.offlinesing.separation.npuSupported
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import android.content.Context
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -62,6 +65,8 @@ data class SettingsUiState(
     val minDurationSec: Int = LibrarySettings.DEFAULT_MIN_DURATION_SEC,
     val folders: List<FolderOption> = emptyList(),
     val karaoke: KaraokePreferences = KaraokePreferences(),
+    /** Whether this phone has a neural processor that can run the separation models. */
+    val npuAvailable: Boolean = false,
 )
 
 @HiltViewModel
@@ -70,6 +75,7 @@ class LibraryViewModel @Inject constructor(
     private val settingsStore: LibrarySettingsStore,
     private val appearanceStore: AppearanceStore,
     private val karaokeStore: KaraokeStore,
+    @ApplicationContext private val context: Context,
 ) : ViewModel() {
 
     private val syncedOnce = MutableStateFlow(false)
@@ -103,6 +109,7 @@ class LibraryViewModel @Inject constructor(
             SettingsUiState(
                 themeMode = themeMode,
                 karaoke = karaoke,
+                npuAvailable = npuSupported(context),
                 minDurationSec = settings.minDurationSec,
                 folders = folders.map { folder ->
                     FolderOption(
@@ -135,6 +142,10 @@ class LibraryViewModel @Inject constructor(
 
     fun setKaraokeModel(model: String) {
         viewModelScope.launch { karaokeStore.setKaraokeModel(model) }
+    }
+
+    fun setProcessor(name: String) {
+        viewModelScope.launch { karaokeStore.setProcessor(name) }
     }
 
     fun setPrepareAhead(on: Boolean) {

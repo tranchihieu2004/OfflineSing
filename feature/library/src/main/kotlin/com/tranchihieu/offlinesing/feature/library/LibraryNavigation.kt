@@ -58,6 +58,7 @@ fun NavGraphBuilder.libraryGraph(
             onFolderExcluded = viewModel::setFolderExcluded,
             onRescan = viewModel::rescan,
             onKaraokeModel = viewModel::setKaraokeModel,
+            onProcessor = viewModel::setProcessor,
             onPrepareAhead = viewModel::setPrepareAhead,
             onWaitForVoice = viewModel::setWaitForVoice,
             onBack = { navigation.popBackStack() },

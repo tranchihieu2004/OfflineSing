@@ -22,6 +22,7 @@ class MdxSeparator internal constructor(
     private val stft = Stft(window, HOP, center = true)
 
     override val onGpu get() = network is GpuNetwork
+    override val onNpu get() = network is NpuNetwork
 
     override fun vocals(mix: Stereo): Stereo {
         val samples = HOP * (MODEL_FRAMES - 1)

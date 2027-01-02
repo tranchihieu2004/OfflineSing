@@ -21,6 +21,7 @@ private val THEME_MODE = stringPreferencesKey("theme_mode")
 private val KARAOKE_MODEL = stringPreferencesKey("karaoke_model")
 private val KARAOKE_AHEAD = booleanPreferencesKey("karaoke_prepare_ahead")
 private val KARAOKE_WAIT = booleanPreferencesKey("karaoke_wait")
+private val KARAOKE_PROCESSOR = stringPreferencesKey("karaoke_processor")
 
 class DataStoreSettingsStore @Inject constructor(
     @param:ApplicationContext private val context: Context,
@@ -31,6 +32,7 @@ class DataStoreSettingsStore @Inject constructor(
             model = preferences[KARAOKE_MODEL] ?: KaraokePreferences.DEFAULT_MODEL,
             prepareAhead = preferences[KARAOKE_AHEAD] ?: true,
             waitForVoice = preferences[KARAOKE_WAIT] ?: true,
+            processor = preferences[KARAOKE_PROCESSOR] ?: KaraokePreferences.DEFAULT_PROCESSOR,
         )
     }.distinctUntilChanged()
 
@@ -44,6 +46,10 @@ class DataStoreSettingsStore @Inject constructor(
 
     override suspend fun setWaitForVoice(on: Boolean) {
         context.dataStore.edit { it[KARAOKE_WAIT] = on }
+    }
+
+    override suspend fun setProcessor(name: String) {
+        context.dataStore.edit { it[KARAOKE_PROCESSOR] = name }
     }
 
     override val themeMode: Flow<ThemeMode> =

@@ -3,6 +3,9 @@ plugins {
 }
 
 android {
+    // The NPU dispatch library is loaded from a directory, so native libraries are extracted.
+    packaging { jniLibs { useLegacyPackaging = true } }
+
     namespace = "com.tranchihieu.offlinesing.separation"
     compileSdk {
         version = release(libs.versions.compileSdk.get().toInt()) {
@@ -42,6 +45,7 @@ dependencies {
     implementation(libs.onnxruntime.android)
     implementation(libs.litert)
     implementation(libs.litert.gpu)
+    implementation("com.google.ai.edge.litert:litert-npu-runtime-mediatek:2.5.0")
 
     testImplementation(libs.junit)
     testImplementation(libs.onnxruntime.desktop)

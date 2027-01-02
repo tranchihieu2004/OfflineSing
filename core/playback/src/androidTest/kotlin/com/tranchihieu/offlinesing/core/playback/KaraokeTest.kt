@@ -60,6 +60,7 @@ class KaraokeTest {
         override suspend fun setKaraokeModel(model: String) = karaoke.update { it.copy(model = model) }
         override suspend fun setPrepareAhead(on: Boolean) = karaoke.update { it.copy(prepareAhead = on) }
         override suspend fun setWaitForVoice(on: Boolean) = karaoke.update { it.copy(waitForVoice = on) }
+        override suspend fun setProcessor(name: String) = karaoke.update { it.copy(processor = name) }
     }
 
     @Test
