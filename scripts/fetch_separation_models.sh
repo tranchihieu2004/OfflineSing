@@ -1,5 +1,6 @@
 #!/bin/sh
-# Downloads the separation models and the test clip into separation/models, which git ignores.
+# Downloads the separation models and the test clip into separation/models, which git ignores,
+# then converts the NPU model of Voc FT from the downloaded ONNX model (needs Python 3.12).
 set -eu
 
 release=https://github.com/k2-fsa/sherpa-onnx/releases/download/source-separation-models
@@ -35,3 +36,6 @@ mv "$work/qi-feng-le-zh.wav" "$target/clip.wav"
 for model in "$target"/*.onnx; do
     ln -f "$model" "$bundle/"
 done
+
+# The NPU model is made from the Voc FT model above, so it is converted here.
+sh "$root/scripts/convert_voc_ft_npu.sh"
